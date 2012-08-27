@@ -1,0 +1,19 @@
+
+# Run octave to generate FFT output :
+octave pulse.m
+
+# Run CUDA program to produce the same output :
+./fft1d_cufft 1024 pulse-1024.dat > pulse-1024-cud.fft
+
+# And compare the results using gnuplot :
+
+gnuplot << EOF
+set terminal x11 1
+plot [0:1023] [0:0.02] "pulse-1024.dat" using 1 with linesp lt 1 pt 4
+set terminal x11 2
+plot [0:1023] [0:0.02] "pulse-1024-oct.fft" using 1 with linesp lt 1 pt 4
+set terminal x11 3
+plot [0:1023] [0:0.02] "pulse-1024-cud.fft" using 1 with linesp lt 1 pt 4
+pause mouse
+exit
+EOF

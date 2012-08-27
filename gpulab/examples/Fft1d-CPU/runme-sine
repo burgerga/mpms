@@ -1,0 +1,15 @@
+
+# Call the fourier transform program with dimension, inputfile and outputfile :
+
+./1dfftw-test 1024 sine-1024.dat > sine-1024-fftw.fft
+
+# And show the input and output files on the screen using gnuplot :
+
+gnuplot << EOF
+set terminal x11 1
+plot "sine-1024.dat" using 1 with linesp lt 1 pt 4
+set terminal x11 2
+plot "sine-1024-fftw.fft" using 1 with linesp lt 1 pt 4
+pause mouse
+exit
+EOF

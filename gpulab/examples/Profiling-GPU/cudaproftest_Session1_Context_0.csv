@@ -1,0 +1,10 @@
+# CUDA_PROFILE_LOG_VERSION 2.0
+# CUDA_PROFILE_CSV 1
+# TIMESTAMPFACTOR fffff6e243ef3ed0
+# CUDA_DEVICE 0 Tesla C2070
+gpustarttimestamp,method,gputime,cputime,occupancy,gridSizeX,gridSizeY,gridSizeZ,blockSizeX,blockSizeY,blockSizeZ,dynSmemPerBlock,staSmemPerBlock,registerPerThread,streamID,localblocksize,memTransferSize,memtransferhostmemtype,local_load,local_store,gld_request,gst_request,shared_load,shared_store,sm_cta_launched,uncached_global_load_transaction,branch,global_store_transaction,divergent_branch,inst_issued,inst_executed,warps_launched,threads_launched,active_warps,active_cycles,threads instruction executed,dram reads,dram writes
+1242bbd5a2ca39e0,memcpyHtoD,1515.26,1572,,,,,,,,,,,0,0,4194304,1
+1242bbd5a2e39e40,memcpyHtoD,1515.2,1547,,,,,,,,,,,0,0,4194304,1
+1242bbd5a2fd03a0,_Z10d_evenloopPfS_S_ii,411204,16,0.167,64,1,1,16,1,1,0,0,20,0,-1,,0,0,0,5242880,2560,0,0,5,0,2624010,40960,0,69175640,26252970,5,80,1024666426,206799112,420047520,161400570,1032289
+1242bbd5bb7f8420,_Z9d_oddloopPfS_S_ii,407125,4,0.167,64,1,1,16,1,1,0,0,17,0,-1,,0,0,0,5242880,2560,0,0,5,0,2626570,40960,0,68525110,26304090,5,80,1047690310,210536834,420865440,155684806,1032212
+1242bbd5d3c3c9c0,memcpyDtoH,1252,819575,,,,,,,,,,,0,0,4194304,1

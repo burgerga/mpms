@@ -1,0 +1,12 @@
+<!DOCTYPE cvp>
+<cvp version="4.0">
+ <session>
+  <name>Session1</name>
+  <normalizedcounter>false</normalizedcounter>
+  <importpath>/mnt/dutind4/dv/lemmens/Parallel/Cuda/Profiling-GPU/cudaproftest_Session1_Context_0.csv</importpath>
+  <device id="0" label="Device_0">
+   <context totalcountercount="0" invalidcountercount="0" id="0" label="Context" truncatedcountercount="0" trace="0"/>
+  </device>
+ </session>
+</cvp>
+

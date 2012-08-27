@@ -1,0 +1,21 @@
+
+# Run octave to generate FFT output :
+
+octave sine.m
+
+# Run CUDA program to produce the same output :
+
+time ./fft1d_cufft 1024 sine-1024.dat > sine-1024-cud.fft
+
+# And compare the results using gnuplot :
+
+gnuplot << EOF
+set terminal x11 1
+plot "sine-1024.dat" using 1 with linesp lt 1 pt 4
+set terminal x11 2
+plot "sine-1024-oct.fft" using 1 with linesp lt 1 pt 4
+set terminal x11 3
+plot "sine-1024-cud.fft" using 1 with linesp lt 1 pt 4
+pause mouse
+exit
+EOF

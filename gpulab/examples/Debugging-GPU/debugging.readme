@@ -1,0 +1,88 @@
+****** Some hints for debugging with CUDA-GDB ******
+******         Kees Lemmens, Oct 2010         ******
+
+
+- Compile with debugging on for both C and nvcc compilers :
+
+  CFLAGS += -g
+  NVCCFLAGS += -g -G
+
+  This is usually done using your Makefile
+  
+- Start CUDA-GDB :
+
+  % cuda-gdb <GPU executable>
+  (cuda-gdb) 
+  
+- Set some breakpoint in both main and e.g. a Cuda kernel :
+  
+  (cuda-gdb) b main
+  (cuda-gdb) b somekernel
+  (cuda-gdb) b somelinenumber
+  (cuda-gdb) run
+
+- Check various cuda details, such as how many threads are active when
+  you are in "somekernel" :
+
+  (cuda-gdb) info cuda threads
+  (cuda-gdb) info cuda device
+  (cuda-gdb) info cuda warp
+
+- Inspect some variables :
+
+  (cuda-gdb) print blockIdx
+  (cuda-gdb) print threadIdx
+  (cuda-gdb) print somevariable
+
+- Show all local variables inside a running kernel :
+
+  (cuda-gdb) info locals
+
+- Show all known global and static variables (be prepared for a lot of rubbish :-) )
+
+  (cuda-gdb) info variables
+
+- Change to another block and/or thread :
+
+  (cuda-gdb) cuda block 0 thread 2
+  ...
+  (cuda-gdb) print blockIdx
+  (cuda-gdb) print threadIdx
+  
+SOME NOTES :
+============
+
+- CUDA-GDB can NOT work on a system where the GPU is also used for
+  graphics output (e.g. driving an Xserver !) It works however with
+  the Vesa Framebuffer Xserver, but in that case strange (but harmless
+  ?) artefacts may appear on your screen !
+
+  It also works if you are working on the (Linux) console, even when
+  using a framebuffer for the console, but also then there may be
+  some small artefacts appearing on the screen.
+
+- CUDA-GDB can NOT work on a system with a GPU with capability 1.0 ,
+  as e.g. our GeForce 9800 .
+  
+- CUDA-GDB can NOT examine any data in texture memory
+
+- CUDA-GDB works almost in the same way as standard gdb. However, it
+  treats GPU memory as an extension to host memory and sees CUDA
+  threads and blocks as extensions to the host threads.
+
+- Change CUDA-GDB focus to block X and thread Y :
+
+  (cuda-gdb) cuda block (X) thread (Y)
+  or
+  (cuda-gdb) cuda block (X,0) thread (Y,0,0)
+
+- Ctrl-C freezes the GPU and jumps to gdb if you get stuck somewhere
+
+- Checking for memory leaks (like valgrind) is also possible :
+
+  (cuda-gdb) set cuda memcheck on
+  
+  From now on any (global) memory violation wil be detected, but ONLY
+  if you are in run or continue mode, NOT in single step mode !
+
+
