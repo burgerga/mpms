@@ -4,7 +4,7 @@
 #include <boost/archive/text_oarchive.hpp>
 
 #include "boost_se.hpp"
-#include "../boost_po.hpp" //for definition of parameters
+#include "boost_po.hpp" //for definition of parameters
 #include "md_cuda.cuh" //for definition of variables
 
 namespace se = boost::serialization;

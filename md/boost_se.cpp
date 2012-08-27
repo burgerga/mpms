@@ -5,7 +5,7 @@
 
 #include <cstdio>
 
-#include "../boost_po.hpp" //for definition of parameters
+#include "boost_po.hpp" //for definition of parameters
 #include "md_cuda.cuh" //for definition of variables
 #include "boost_se.hpp"
 

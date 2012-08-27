@@ -24,10 +24,10 @@
 
 //custom files
 #include "md_cuda.cuh"
-#include "../boost_po.hpp" //get configuration parameters
+#include "boost_po.hpp" //get configuration parameters
 #include "boost_se.hpp" //resume (serialization) support
-#include "../mt19937ar.h" 	//random number generator
-#include "../util.hpp"
+#include "mt19937ar.h" 	//random number generator
+#include "util.hpp"
 #include "cuda_util.cuh" //includes cuda.h
 #include "cpu_func.hpp"
 #include "error_analysis.hpp"

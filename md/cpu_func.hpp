@@ -1,7 +1,7 @@
 #ifndef CPU_FUNC_HPP
 #define CPU_FUNC_HPP
 
-#include "../boost_po.hpp"
+#include "boost_po.hpp"
 #include "md_cuda.cuh"
 #include <cmath>
 
