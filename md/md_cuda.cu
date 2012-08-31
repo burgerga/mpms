@@ -277,7 +277,7 @@ int main(int argc, char **argv){
 		}//end while
 	} else { //cpu
 		clock_gettime(CLOCK_MONOTONIC, &start);
-		calcAcceleration(h_x, h_a, par, var);
+		calcAcceleration(h_x, h_a, par, &var);
 		clock_gettime(CLOCK_MONOTONIC, &stop);
 		runtime = 1e3*(stop.tv_sec - start.tv_sec ) + 1e-6*(stop.tv_nsec - start.tv_nsec);
 		cout << "Run time CPU acceleration:\t" << runtime << " ms." << endl;
@@ -293,7 +293,7 @@ int main(int argc, char **argv){
 			time_int1 += 1e3*(stop.tv_sec - start.tv_sec ) + 1e-6*(stop.tv_nsec - start.tv_nsec);
 			
 			clock_gettime(CLOCK_MONOTONIC, &start);
-			calcAcceleration(h_x, h_a, par, var); //includes virial
+			calcAcceleration(h_x, h_a, par, &var); //includes virial
 			clock_gettime(CLOCK_MONOTONIC, &stop);
 			time_acc += 1e3*(stop.tv_sec - start.tv_sec ) + 1e-6*(stop.tv_nsec - start.tv_nsec);
 
@@ -305,7 +305,7 @@ int main(int argc, char **argv){
 			clock_gettime(CLOCK_MONOTONIC, &start);
 			var.ke = calcKinEnergy(h_v, par);
 			clock_gettime(CLOCK_MONOTONIC, &stop);
-			time_int2 += 1e3*(stop.tv_sec - start.tv_sec ) + 1e-6*(stop.tv_nsec - start.tv_nsec);
+			time_ke += 1e3*(stop.tv_sec - start.tv_sec ) + 1e-6*(stop.tv_nsec - start.tv_nsec);
 
 			clock_gettime(CLOCK_MONOTONIC, &start);
 			scaleMomentum(h_v, var.ke, par);
@@ -313,13 +313,13 @@ int main(int argc, char **argv){
 			time_scaling += 1e3*(stop.tv_sec - start.tv_sec ) + 1e-6*(stop.tv_nsec - start.tv_nsec);
 
 			var.t+=par.dt; //update time
+
 			measure(mf, &pressure);
-			/*/TODO
+			//TODO
 			if(var.i % 100==0){
-				copyArrayFromDevice(h_x, d_x, 4*par.n*sizeof(float)); 
 				printForGl();
 			}
-			*/
+			//*/
 			++var.i;
 			ios.poll();
 		}//end while
