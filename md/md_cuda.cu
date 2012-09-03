@@ -53,6 +53,11 @@ __global__ void calculate_forces(float *d_x, float *d_a, float hl, int n);
 
 inline double myrand();
 
+uint iDivUp(uint a, uint b){
+    return (a % b != 0) ? (a / b + 1) : (a / b);
+}
+
+
 //constructor for variables
 Variables::Variables(){
 	i = 0;
@@ -211,7 +216,7 @@ int main(int argc, char **argv){
 		int tpb = 512; //threads per block
 		cet.start();
 		//d_calcAcceleration(d_x4, d_a4);
-		calculate_forces <<<(int)(par.n/tpb),tpb, tpb*sizeof(float4) >>>(d_x, d_a, (float) var.box[0]/2, par.n);
+		calculate_forces <<< iDivUp(par.n,tpb), tpb, tpb*sizeof(float4) >>>(d_x, d_a, (float) var.box[0]/2, par.n);
 		cet.stop();
 		cout << "Run time GPU acceleration:\t " << cet.elapsed() << " ms." << endl;
 
@@ -230,7 +235,7 @@ int main(int argc, char **argv){
 			cet.start();
 			//d_calcAcceleration(d_x4, d_a4);
 			//TODO wrap
-			calculate_forces <<<(int)(par.n/tpb),tpb, tpb*sizeof(float4) >>>(d_x, d_a, (float) var.box[0]/2, par.n);
+			calculate_forces <<<iDivUp(par.n,tpb), tpb, tpb*sizeof(float4) >>>(d_x, d_a, (float) var.box[0]/2, par.n);
 			cet.stop();
 			time_acc += cet.elapsed();
 
@@ -337,21 +342,21 @@ int main(int argc, char **argv){
 		if(bf::exists( "./resume.txt" )) bf::remove( "./resume.txt" );
 		bf::create_symlink( resumefile, "./resume.txt");
 		cout << " done\n";
+	} else {
+		time_int1 /= var.i;
+		time_int2 /= var.i;
+		time_acc /= var.i;
+		time_ke /= var.i;
+		time_vir /= var.i;
+		time_scaling /= var.i;
+		
+		cout << "Average time integrate1:\t " << time_int1 << " ms." << endl;
+		cout << "Average time acceleration:\t " << time_acc << " ms." << endl;
+		cout << "Average time integrate2:\t " << time_int2 << " ms." << endl;
+		cout << "Average time kinetic energy:\t " << time_ke << " ms." << endl;
+		cout << "Average time virial:\t\t " << time_vir << " ms." << endl;
+		cout << "Average time momentum scaling:\t " << time_scaling << " ms." << endl;
 	}
-
-	time_int1 /= var.i;
-	time_int2 /= var.i;
-	time_acc /= var.i;
-	time_ke /= var.i;
-	time_vir /= var.i;
-	time_scaling /= var.i;
-	
-	cout << "Average time integrate1:\t " << time_int1 << " ms." << endl;
-	cout << "Average time acceleration:\t " << time_acc << " ms." << endl;
-	cout << "Average time integrate2:\t " << time_int2 << " ms." << endl;
-	cout << "Average time kinetic energy:\t " << time_ke << " ms." << endl;
-	cout << "Average time virial:\t\t " << time_vir << " ms." << endl;
-	cout << "Average time momentum scaling:\t " << time_scaling << " ms." << endl;
 
 	//clearing host memory
 	delete[] h_x;
@@ -718,7 +723,7 @@ __device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj, float4 a4_pi, float 
 	if(xr3.z < - hl) xr3.z += 2*hl;
 	if(xr3.z >   hl) xr3.z -= 2*hl;
 	float r2 = dot(xr3,xr3);
-	if(r2==0.0f) return a4_pi; 
+	if(r2==0.0f || isinf(r2)) return a4_pi; 
 	float r6i = 1/(r2*r2*r2);
 	float ff = 48*r6i*(r6i-0.5f);
 	a4_pi += make_float4(ff/r2*xr3,ff);
@@ -734,21 +739,22 @@ __device__ float4 tile_calculation(float4 myPos, float4 accel, float hl){
 }
 
 __global__ void calculate_forces(float *d_x, float *d_a, float hl, int n){
+	int gtid = blockIdx.x * blockDim.x + threadIdx.x; //global thread id
 	extern __shared__ float4 shPos[];
 	float4 *d_x4 = (float4 *) d_x;
 	float4 *d_a4 = (float4 *) d_a;
 	float4 myPos;
 	float4 acc = make_float4(0.0f);
-	int gtid = blockIdx.x * blockDim.x + threadIdx.x; //global thread id
-	myPos = d_x4[gtid];
-	for( int i = 0, tile = 0; i < n; i += blockDim.x, ++tile){
+	if(gtid < n) myPos = d_x4[gtid];
+	for( int tile = 0; tile < gridDim.x ; ++tile){
 		int idx = tile * blockDim.x + threadIdx.x;
-		shPos[threadIdx.x] = d_x4[idx];
+		if(idx < n)	shPos[threadIdx.x] = d_x4[idx];
+		else shPos[threadIdx.x] = make_float4(logf(0));
 		__syncthreads();
-		acc = tile_calculation(myPos, acc, hl);
+		if(gtid < n) acc = tile_calculation(myPos, acc, hl);
 		__syncthreads();
 	}
-	d_a4[gtid] = acc;
+	if(gtid < n) d_a4[gtid] = acc;
 }
 	
 	
