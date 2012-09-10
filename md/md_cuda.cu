@@ -19,7 +19,7 @@
 #include <thrust/iterator/constant_iterator.h>
 #include <thrust/transform_reduce.h>
 
-//cuda libraries
+//TODO cuda libraries
 #include <cutil_math.h>
 
 //custom files
@@ -27,13 +27,14 @@
 #include "boost_po.hpp" //get configuration parameters
 #include "boost_se.hpp" //resume (serialization) support
 #include "mt19937ar.h" 	//random number generator
-#include "util.hpp"
-#include "cuda_util.cuh" //includes cuda.h
-#include "cpu_func.hpp"
-#include "error_analysis.hpp"
+#include "util.hpp" //TODO some stuff
+#include "cuda_util.cuh" //TODO includes cuda.h
+#include "cpu_func.hpp" //TODO
+#include "error_analysis.hpp" //code for computing standard error
 
 using namespace std;
 
+//alias
 namespace bf = boost::filesystem;
 
 //function prototypes
@@ -53,6 +54,10 @@ __global__ void calculate_forces(float *d_x, float *d_a, float hl, int n);
 
 inline double myrand();
 
+/*
+ * if b is a divisor of a returns a / b
+ * else returns a / b rounded up
+ */
 uint iDivUp(uint a, uint b){
     return (a % b != 0) ? (a / b + 1) : (a / b);
 }
@@ -75,17 +80,17 @@ Variables var; //defined in md_cuda.cuh
 
 //data on host
 float *h_x, *h_v, *h_a;
-//data on device
+//data on device (graphics card)
 float *d_x, *d_v, *d_a;
-//thrust device pointers
+//thrust device pointers (special pointers to data on device used in thrust code)
 thrust::device_ptr<float4> d_x4, d_v4, d_a4;
 
 int main(int argc, char **argv){
 	
-	//TODO manual overide
+	//TODO set cpu or gpu execution
 	bool gpu = false;
 
-	//setup signal handling
+	//setup signal handling (in order to gracefully abort the program)
 	boost::asio::io_service ios;
 	boost::asio::signal_set signals(ios, SIGINT, SIGTERM);
 	signals.async_wait(handler);
@@ -94,7 +99,7 @@ int main(int argc, char **argv){
 	struct timespec start, stop;
 	float runtime;	
 
-	//TODO setup rng
+	//TODO setup random number generator
 	unsigned long int seed = 1L;
 #ifdef NDEBUG
 	seed = time(NULL);
@@ -103,30 +108,40 @@ int main(int argc, char **argv){
 	init_genrand(seed);
 	
 	
-	//get commandline parameters and mode
+	//get commandline parameters and execution mode
 	int mode = get_opts(argc, argv, par);
 
 	//setup cuda devices
 	int num_devices;
+	//myCudaSafeCall is defined in cuda_util.cuh, it checks for errors on the cuda device
+	//get number of cuda devices available in the system
 	myCudaSafeCall(cudaGetDeviceCount(&num_devices));
-	cudaDeviceProp prop[2];
+	//reserve space to store the properties of those devices
+	cudaDeviceProp prop[num_devices];
+	//loop over the devices
 	for(int i = 0; i < num_devices; i++) {
+		//get device properties and store them
 		myCudaSafeCall(cudaGetDeviceProperties(&(prop[i]), i));
+		//print names of devices
 		cout << "device " << i << ": " << prop[i].name << endl;
 	}
+	//if more than one device choose the one specified in the configuration file
+	//TODO choose device based on architecture and flops
 	if(num_devices > 1) {
 		cudaSetDevice(par.device);
 		cout << "selecting device " << par.device << "\n" ;
 	}
 
-	//setup timer cuda functions 
-	EventTimer cet; //defined in cuda_util.cuh
+	//setup timer cuda functions (defined in cuda_util.cuh)
+	//WARNING: CPU timing will not work since kernel launches are asynchronous
+	EventTimer cet; 
 
 
-	switch(mode){
+	switch(mode){ //set execution mode
 	   case 0: //normal: new simulation
 		cout << "starting new simulation\n" ;
 		//allocate host memory
+		//float4 is used to allow for memory coalescence
 		h_x = new float[4*par.n];
 		h_v = new float[4*par.n];
 		cout << "initializing... " ;
@@ -139,12 +154,14 @@ int main(int argc, char **argv){
 		cout << "Run time CPU initialization:\t" << runtime*1e-6 << " ms." << endl;
 		break;
 	   case 1: //use configfile as starting configuration
+		//WARNING not implemented yet
 		cout << "starting new simulation using " << par.configfile << "\n";
 		//TODO
 		cerr << "error: function not implemented" << endl;
 		return 1;
 		//break;
 	   case 2: //resuming simulation from resumefile
+		//WARNING broken, not a priority right now
 		cout << "resuming simulation from " << par.resumefile << "... ";
 		State st(&par, &var, &h_x, &h_v);
 		if( bf::exists( par.resumefile) )
@@ -158,12 +175,13 @@ int main(int argc, char **argv){
 	}
 
 
+	//setup data structure to store pressure measurements (defined in error_analysis.hpp)
 	ErrorAnalysis pressure(par.iter);
 	
 	//allocate host memory for acceleration
 	h_a = new float[4*par.n];
 
-	/* SETUP OUTPUT */
+	/* Prepare for output */
 	//create output directory if it doesn't exist
 	if(!bf::is_directory( par.outdir ))
 		bf::create_directory( par.outdir );
@@ -199,7 +217,7 @@ int main(int argc, char **argv){
 		cout << "Run time copying data to device:\t" << runtime*1e-6 << " ms." << endl;
 	}
 
-	/*TODO
+	/*TODO set printout mode and frequency in configuration file
 	if(mode!=2){ //if simulation is not resumed print first configuration
 		cout << "printing starting configuration... " ; 
 		printForGl();
@@ -212,26 +230,29 @@ int main(int argc, char **argv){
 	time_int1 = time_int2 = time_acc = time_ke = time_vir = time_scaling = 0;
 
 	if(gpu){
-		//TODO wrap and determine launch configuration
+		//TODO wrap and determine launch configuration, now done manually
+		//see also occupancy calculator
 		int tpb = 512; //threads per block
+		//start timer
 		cet.start();
-		//d_calcAcceleration(d_x4, d_a4);
+		//calculate forces
+		//d_calcAcceleration(d_x4, d_a4); //old function using thrust::for_each
 		calculate_forces <<< iDivUp(par.n,tpb), tpb, tpb*sizeof(float4) >>>(d_x, d_a, (float) var.box[0]/2, par.n);
+		//stop timer
 		cet.stop();
 		cout << "Run time GPU acceleration:\t " << cet.elapsed() << " ms." << endl;
 
-		//MD loop
+		/* MAIN MD loop */
 		cout << "starting main loop..." << endl ;
+		//var.cont is set to false if interrupted by SIGTERM or SIGINT
 		while(var.cont && var.i < par.nreq+par.iter){
-			//if( var.i % 1000 == 0 ) cout << var.i << "\n";
-
-			//first velocity verlet integration step
+			/* first velocity verlet integration step */
 			cet.start();
 			d_integrate1(d_x4, d_v4, d_a4);
 			cet.stop();
 			time_int1 += cet.elapsed();
 			
-			//calculate acceleration
+			/* calculate acceleration */
 			cet.start();
 			//d_calcAcceleration(d_x4, d_a4);
 			//TODO wrap
@@ -239,48 +260,54 @@ int main(int argc, char **argv){
 			cet.stop();
 			time_acc += cet.elapsed();
 
-			//second velocity verlet integration step
+			/* second velocity verlet integration step */
 			cet.start();
 			d_integrate2( d_v4, d_a4);
 			cet.stop();
 			time_int2 += cet.elapsed();
 
-			//calculate virial
+			/* calculate virial */
 			cet.start();
 			var.virial = d_calcVirial(d_a);
 			cet.stop();
 			time_vir += cet.elapsed();
 
-			//calculate kinetic energy
+			/* calculate kinetic energy */
 			cet.start();
 			var.ke = d_calcKinEnergy(d_v);
 			cet.stop();
 			time_ke += cet.elapsed();
 			
-			//scale velocities
+			/* scale velocities */
 			cet.start();
 			d_scaleMomentum(d_v4);
 			cet.stop();
 			time_scaling += cet.elapsed();
  			
-			//update time
+			/* update time */
 			var.t+=par.dt;
 
-			//do measurements
+			/* do measurements */
 			measure(mf, &pressure);
-			/*/TODO
+
+			/* write configuration to file */
+			//TODO
 			if(var.i % 100==0){
 				copyArrayFromDevice(h_x, d_x, 4*par.n*sizeof(float)); 
 				printForGl();
 			}
-			*/
 
+			//increase iteration counter
 			++var.i;
 
 			//check for signals to terminate
 			ios.poll();
+
 		}//end while
-	} else { //cpu
+
+	} else { //cpu MAIN
+
+		/* calculate acceleration */
 		clock_gettime(CLOCK_MONOTONIC, &start);
 		calcAcceleration(h_x, h_a, par, &var);
 		clock_gettime(CLOCK_MONOTONIC, &stop);
@@ -324,14 +351,17 @@ int main(int argc, char **argv){
 			if(var.i % 100==0){
 				printForGl();
 			}
-			//*/
+
 			++var.i;
+
 			ios.poll();
 		}//end while
 	}
 
 	
 
+	//if interrupted save resume file
+	//WARNING broken
 	if(!var.cont) {
 		string resumefile = par.outdir + "/resume.txt";
 		cout << "saving resume state...";
@@ -342,6 +372,7 @@ int main(int argc, char **argv){
 		if(bf::exists( "./resume.txt" )) bf::remove( "./resume.txt" );
 		bf::create_symlink( resumefile, "./resume.txt");
 		cout << " done\n";
+	//otherwise print timings
 	} else {
 		time_int1 /= var.i;
 		time_int2 /= var.i;
@@ -384,13 +415,19 @@ int main(int argc, char **argv){
 }
 
 void initialize(){
+	//sum of velocities in x y z direction
 	double sumv[3] = {0.0, 0.0, 0.0};
 
+	//set box size according to density
 	var.box[0] = pow(par.n/par.density, 1.0/3.0);
+	//assume cubic box
 	var.box[2] = var.box[1] = var.box[0];
+	//print box size
 	cout << var.box[0] << endl;
 	//box size implies cutoff so we need a correction factor
+	//WARNING be sure to change this if you change the potential
 	float rc = var.box[0]/2.0;
+	//correction for LJ
 	var.corr = 16.0/3.0 * M_PI *par.density*par.density * (2.0/3.0*pow(1/rc,9)-pow(1/rc,3));
 
 	//find lowest perfect cube such that particles still fit
@@ -406,7 +443,8 @@ void initialize(){
 		h_x[ii+1] = (0.5+iiy)*dist;
 		h_x[ii+2] = (0.5+iiz)*dist;
 		h_x[ii+3] = 0;
-		h_v[ii]   = gauss(1.0);
+		//draw random velocities from the gaussian
+		h_v[ii]   = gauss(1.0); 
 		h_v[ii+1] = gauss(1.0);
 		h_v[ii+2] = gauss(1.0);
 		//h_v[ii] = myrand()-0.5;
@@ -427,11 +465,11 @@ void initialize(){
 		}
 		
 	}
-		
-	sumv[0] /= par.n; //velocity center of mass
+	// calculate velocity center of mass
+	sumv[0] /= par.n;
 	sumv[1] /= par.n;
 	sumv[2] /= par.n;
-	//to set the desired kinetic energy, and to set the velocity center of mass to zero
+	//set the velocity center of mass to zero and compute the kinetic energy
 	var.ke = 0;
 	for(int i = 0; i < par.n; ++i){
 		int ii = 4*i;
@@ -441,7 +479,9 @@ void initialize(){
 		var.ke += h_v[ii]*h_v[ii]+h_v[ii+1]*h_v[ii+1]+h_v[ii+2]*h_v[ii+2];
 	}
 	var.ke /= 2;
+	//compute instanteneous temperature
 	float instatemp = var.ke/par.n*2./3.;
+	//compute scalefactor needed to get the desired temperature
 	float scalefactor = sqrtf(par.temp/instatemp);
 	var.ke = 0.0;
 	for(int i = 0; i < par.n; ++i){
@@ -454,55 +494,96 @@ void initialize(){
 	var.ke /= 2;
 }
 
+/*
+ * functor that does the first integration step
+ * a functor is an object that can be used as function by overloading the operator()
+ * the benefit of a functor is that you can initialize using a constructor 
+ * and can be passed around so that you can use it in the algorithmic functions such as for_each
+ */
 struct integrate1_functor{
 	float _dt;
 	float3 _box;
+	//constructor
 	__host__ __device__ integrate1_functor(float dt, float3 box) : _dt(dt), _box(box) {}
+	//the actual function
+	//the function is templated to allow for any Tuple
 	template <typename Tuple> __host__ __device__ void operator()(Tuple t){
 		//extract tuple
+		//get position from tuple
 		volatile float4 x4 = thrust::get<0>(t);
+		//get velocity from tuple
 		volatile float4 v4 = thrust::get<1>(t);
+		//get acceleration from tuple
 		volatile float4 a4 = thrust::get<2>(t);
+		//convert float4 to float3
 		float3 x3 = make_float3(x4.x, x4.y, x4.z);
 		float3 v3 = make_float3(v4.x, v4.y, v4.z);
 		float3 a3 = make_float3(a4.x, a4.y, a4.z);
-		// x += v*dt + 0.5*a*dt^2
+		//first velocity verlet integration step:  x = x + v*dt + 0.5*a*dt^2
 		x3 += v3 * _dt + 0.5f * a3 * _dt * _dt;
-		//boundary conditions
+		//apply periodic boundary conditions
 		if(x3.x < 0.0f)		x3.x += _box.x;
 		if(x3.x > _box.x)	x3.x -= _box.x;
 		if(x3.y < 0.0f)		x3.y += _box.y;
 		if(x3.y > _box.y)	x3.y -= _box.y;
 		if(x3.z < 0.0f)		x3.z += _box.z;
 		if(x3.z > _box.z)	x3.z -= _box.z;
-		// v += 0.5*a*dt
+		//update velocity:  v = v + 0.5*a*dt
 		v3 += 0.5f * a3 * _dt;
 		
-		//store results
+		//store results back in tuple
 		thrust::get<0>(t) = make_float4( x3, x4.w);	
 		thrust::get<1>(t) = make_float4( v3, v4.w);	
 	}
 };
 		
-
+/*
+ * the function that is called for the first integration step
+ * first the integrate1 functor is constructed with the right time step and box size
+ * then all particles are updated in parallel by using thrust::for_each,
+ * which calls the functor for every particle
+ */
 void d_integrate1( thrust::device_ptr<float4> d_x4, thrust::device_ptr<float4> d_v4, thrust::device_ptr<float4> d_a4){
+	//construct functor
 	integrate1_functor integrate1_op(par.dt, make_float3(var.box[0],var.box[1],var.box[2]));
+	//for each particle do
 	thrust::for_each(
+		/*combine velocity and acceleration together in a tuple
+		and make them accesible with zip iterator */
+		//define begin of the zip iterator
 		thrust::make_zip_iterator(thrust::make_tuple(d_x4,d_v4,d_a4)),
+		//define end of the zip iterator
 		thrust::make_zip_iterator(thrust::make_tuple(d_x4+par.n,d_v4+par.n,d_a4+par.n)),
+		//functor to be executed on the tuple
 		integrate1_op
 	);
 }
 
+/*
+ * simple momentum scaling to get desired temperature
+ */
 void d_scaleMomentum( thrust::device_ptr<float4> d_v4){
+	//calculate instanteneous temperature
 	float instatemp = var.ke*2/(3*par.n);
+	//compute scalefactor
 	float scalefactor = sqrtf(par.temp/instatemp);
-	thrust::transform(	d_v4,d_v4+par.n,
-				thrust::make_constant_iterator(make_float4(scalefactor)),
-				d_v4,
-				thrust::multiplies<float4>() );
+	//use thrust transform to multiply every particles velocity with the scalefactor in parallel
+	thrust::transform(	
+			//begin and end of the array to transform
+			d_v4, d_v4+par.n,
+			/*array to multiply with 
+			(the use of constant_iterator avoids wasting space on a array filled with constant value) */
+			thrust::make_constant_iterator(make_float4(scalefactor)),
+			//the begin of the array in which to store the result (in this case overwrites the old array)
+			d_v4,
+			//the functor to call for the transformation, in this case we want to multiply two float4's
+			thrust::multiplies<float4>() );
 }
 
+/*
+ * functor for the second integration step
+ * for explanation see the integrate1_functor
+ */
 struct integrate2_functor{
 	float _dt;
 	__host__ __device__ integrate2_functor(float dt) : _dt(dt) {}
@@ -521,6 +602,10 @@ struct integrate2_functor{
 	}
 };
 
+/*
+ * function to call for the second integration step
+ * for explanation see d_integrate1
+ */
 void d_integrate2( thrust::device_ptr<float4> d_v4, thrust::device_ptr<float4> d_a4){
 	integrate2_functor integrate2_op(par.dt);
 	thrust::for_each(
@@ -530,6 +615,9 @@ void d_integrate2( thrust::device_ptr<float4> d_v4, thrust::device_ptr<float4> d
 	);
 }
 
+/*
+ * WARNING please ignore, complex iterator stuff that is used to acces an array with strides in thrust
+ */ 
 struct transform_index_functor : public thrust::unary_function<int, int> {
 	int _increment;
 	int _start;
@@ -542,6 +630,8 @@ struct transform_index_functor : public thrust::unary_function<int, int> {
 	
 /*
  * Calculate kinetic energy using awesome iterator shit
+ * //TODO Will most likely change this because it is difficult to read 
+ * and although elegant and memory efficient, the stride in memory access makes it slightly slower than storing an extra array
  */
 float d_calcKinEnergy( float *d_v){
 	thrust::device_ptr<float> d_tv(d_v);
@@ -558,6 +648,9 @@ float d_calcKinEnergy( float *d_v){
 	return 0.5f*thrust::reduce(value_first, value_last);
 }
 
+/*
+ * same story as d_calcKinEnergy
+ */
 float d_calcVirial(float *d_a){
 	thrust::device_ptr<float> d_ta(d_a);
 	typedef thrust::counting_iterator<int> CountingIterator;
@@ -574,7 +667,11 @@ float d_calcVirial(float *d_a){
 }
 	
 
-
+/*
+ * WARNING not used in the program
+ * row wise parallelized acceleration functor
+ * similar to the integrate functors
+ */
 struct calcAccelerationPart : public thrust::unary_function<thrust::tuple<int,float4>, float4>{
 	float _hl;
 	float4 _x4i;
@@ -603,6 +700,10 @@ struct calcAccelerationPart : public thrust::unary_function<thrust::tuple<int,fl
 	}
 };
 
+/*
+ * WARNING not used
+ * calls the above functor on every element to compute acceleration
+ */
 void d_calcAcceleration(thrust::device_ptr<float4> d_x4, thrust::device_ptr<float4> d_a4){
 	thrust::counting_iterator<int> first(0);
 	thrust::counting_iterator<int> last = first + par.n;
@@ -617,6 +718,10 @@ void d_calcAcceleration(thrust::device_ptr<float4> d_x4, thrust::device_ptr<floa
 	}
 }
 	
+/*
+ * function that is used for measuring
+ * writes some output to files and the screen
+ */
 void measure(ofstream & mf, ErrorAnalysis *pressuredata){ 
 	//compute pressure using the virial
 	double pressure = par.density*var.ke*2/(3*par.n) + var.virial/(3*var.box[0]*var.box[1]*var.box[2]);
@@ -632,25 +737,44 @@ void measure(ofstream & mf, ErrorAnalysis *pressuredata){
 		pressuredata->push(pressure);
 }
 
+/*
+ * inline function to determine which random number generator to use
+ * //TODO change to mersenne twister from boost
+ * if changed make sure to also change seed setting method appropiately
+ */
 inline double myrand(){
 	return genrand();
 }
 
+/*
+ * signal handler
+ */
 void handler( const boost::system::error_code& error, int signal_number){
 	if (!error) {
+		//print signal number received
 		cout << "\nsignal " << signal_number << " received\n" << flush;
 		cout << "trying to exit gracefully\n" << flush;
+		//set to false so that current iteration finishes and then write resume files
 		var.cont = false;
 	}
 }
 
+/* 
+ * print for opengl
+ * //TODO set print output mode in boost program options
+ */
 void printForGl(){
 	string ofname;
 	ofstream os;
+	//franks opengl
 	if(par.output_frank == true){
+		//set output name
 		ofname = str(boost::format("%s/config_frank.sph") % par.outdir);
+		//if first output overwrite any existant file
 		if(var.nrfiles == 0) os.open(ofname.c_str(),ios::trunc);
+		//else append
 		else os.open(ofname.c_str(),ios::app);
+	//joost opengl
 	} else {
 		ofname = str(boost::format("%s/config_%04d") % par.outdir % var.nrfiles);
 		os.open(ofname.c_str(),ios::trunc);
@@ -687,6 +811,10 @@ void printForGl(){
 	++var.nrfiles;
 }
  
+/* 
+ * WARNING not used
+ * anderson thermostat cpu code
+ */
 void thermostat(int offset = 4){
 	static float sigma;
 	static bool set = false;
@@ -711,6 +839,15 @@ void thermostat(int offset = 4){
 	var.etot = (var.en+var.ke)/par.n;
 }
 
+/****************8
+ * HERE start the cuda kernels for computing the acceleration
+ * they are  borrowed from ...
+ * and some adjustments are made to make them suitable for my program
+ */
+
+/*
+ * returns particle-particle interaction
+ */
 __device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj, float4 a4_pi, float hl ){
 	float3 xr3;
 	xr3.x = x4_pi.x - x4_pj.x;
@@ -723,6 +860,7 @@ __device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj, float4 a4_pi, float 
 	if(xr3.z < - hl) xr3.z += 2*hl;
 	if(xr3.z >   hl) xr3.z -= 2*hl;
 	float r2 = dot(xr3,xr3);
+	//checks if the particles are the same (distance == 0) or if one particle is dummy (distance == inf)
 	if(r2==0.0f || isinf(r2)) return a4_pi; 
 	float r6i = 1/(r2*r2*r2);
 	float ff = 48*r6i*(r6i-0.5f);
@@ -730,30 +868,55 @@ __device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj, float4 a4_pi, float 
 	return a4_pi;
 }
 
+/*
+ * calculate ppInteraction for a tile in the n x n acceleration matrix
+ */
 __device__ float4 tile_calculation(float4 myPos, float4 accel, float hl){
 	extern __shared__ float4 shPos[];
 	for( int i = 0; i < blockDim.x; ++i){
+		//shPos[i] is accesed by all threads at the same time, but because it is in shared memory, broadcast is used
 		accel = ppInteraction(myPos, shPos[i], accel, hl);
 	}
 	return accel;
 }
 
+/*
+ * kernel that calculates acceleration
+ * //TODO still needs to be wrapped with launch configuration to clean up code
+ * this kernel is executed in parallel so many threads are running this at the same time
+ * the thread id that is calculated determines which particle is updated
+ */
 __global__ void calculate_forces(float *d_x, float *d_a, float hl, int n){
-	int gtid = blockIdx.x * blockDim.x + threadIdx.x; //global thread id
+	//compute global thread id	
+	int gtid = blockIdx.x * blockDim.x + threadIdx.x; 
+	//reserve some space in shared memory to store information that must be accessed by all threads at the same time
 	extern __shared__ float4 shPos[];
+	//acces float array by using a float4 pointer (for memory coalescence)
 	float4 *d_x4 = (float4 *) d_x;
 	float4 *d_a4 = (float4 *) d_a;
+	//reserve space to store own position
 	float4 myPos;
+	//set acceleration to zero
 	float4 acc = make_float4(0.0f);
+	//if the thread is responsible for a real (not dummy) particle load my position
 	if(gtid < n) myPos = d_x4[gtid];
+	//do calculation on a tile (the size of which is determined by the launch configuration)
 	for( int tile = 0; tile < gridDim.x ; ++tile){
+		//see which particle I am responsible for in this tile
 		int idx = tile * blockDim.x + threadIdx.x;
+		//if it is a real particle store it's position in shared memory
+		//TODO use ()?:
 		if(idx < n)	shPos[threadIdx.x] = d_x4[idx];
+		//if it is a dummy set the particles position in shared memory to inf
 		else shPos[threadIdx.x] = make_float4(logf(0));
+		//synchronize to make sure that we're al at the same point of execution, needed for memory broadcast
 		__syncthreads();
+		//if responsible for a real particle calculate acceleration due to the particles in the tile
 		if(gtid < n) acc = tile_calculation(myPos, acc, hl);
+		//sync again
 		__syncthreads();
 	}
+	//if real particle store acceleration
 	if(gtid < n) d_a4[gtid] = acc;
 }
 	
