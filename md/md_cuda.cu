@@ -88,7 +88,7 @@ thrust::device_ptr<float4> d_x4, d_v4, d_a4;
 int main(int argc, char **argv){
 	
 	//TODO set cpu or gpu execution
-	bool gpu = false;
+	bool gpu = true;
 
 	//setup signal handling (in order to gracefully abort the program)
 	boost::asio::io_service ios;
