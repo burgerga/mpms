@@ -1,13 +1,14 @@
 SHELL=/bin/bash
 CC=nvcc
 CFLAGS=-g --compiler-options -Wall -O3 --ptxas-options=-v
-LFLAGS=-lm -lboost_program_options -lboost_serialization -lboost_system -lboost_filesystem -lcudart
-IFLAGS=
+LFLAGS+=-L/usr/local/lib
+LFLAGS+=-lm -lboost_program_options -lboost_serialization -lboost_system -lboost_filesystem -lcudart -lrt
 
 #test if on lgm
 ifeq ($(shell [[ "$$(hostname)" == test || "$$(hostname)" == node* ]] &&  echo true),true)
 	IFLAGS+=-I/home/burger/NVIDIA_GPU_Computing_SDK/C/common/inc/ 
-	LFLAGS+=-L/usr/local/lib
+else ifeq ($(shell [[ "$$(hostname)" == gerhard-305U1A ]] && echo true),true)
+	IFLAGS+=-I/usr/local/cuda-5.0/samples/C/common/inc
 else
 	IFLAGS+=-I/home/gerhard/NVIDIA_GPU_Computing_SDK/C/common/inc/
 endif
