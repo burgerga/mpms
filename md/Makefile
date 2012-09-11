@@ -5,13 +5,13 @@ LFLAGS+=-L/usr/local/lib
 LFLAGS+=-lm -lboost_program_options -lboost_serialization -lboost_system -lboost_filesystem -lcudart -lrt
 
 #test if on lgm
-ifeq ($(shell [[ "$$(hostname)" == test || "$$(hostname)" == node* ]] &&  echo true),true)
-	IFLAGS+=-I/home/burger/NVIDIA_GPU_Computing_SDK/C/common/inc/ 
-else ifeq ($(shell [[ "$$(hostname)" == gerhard-305U1A ]] && echo true),true)
-	IFLAGS+=-I/usr/local/cuda-5.0/samples/C/common/inc
-else
-	IFLAGS+=-I/home/gerhard/NVIDIA_GPU_Computing_SDK/C/common/inc/
-endif
+#ifeq ($(shell [[ "$$(hostname)" == test || "$$(hostname)" == node* ]] &&  echo true),true)
+	#IFLAGS+=-I/home/burger/NVIDIA_GPU_Computing_SDK/C/common/inc/ 
+#else ifeq ($(shell [[ "$$(hostname)" == gerhard-305U1A ]] && echo true),true)
+	#IFLAGS+=-I/usr/local/cuda-5.0/samples/C/common/inc
+#else
+	#IFLAGS+=-I/home/gerhard/NVIDIA_GPU_Computing_SDK/C/common/inc/
+#endif
 
 TRG1=md_cuda
 CSRC1=mt19937ar.c

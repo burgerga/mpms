@@ -19,8 +19,8 @@
 #include <thrust/iterator/constant_iterator.h>
 #include <thrust/transform_reduce.h>
 
-//TODO cuda libraries
-#include <cutil_math.h>
+//local file from CUTIL
+#include "cutil_math.h"
 
 //custom files
 #include "md_cuda.cuh"
