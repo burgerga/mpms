@@ -4,6 +4,8 @@
 #include <cstdio>
 #include <algorithm>
 
+#include <cuda_runtime.h>
+
 #include "particleSystem.h"
 
 //TODO is this needed?
@@ -20,7 +22,7 @@ int iterations = 1;
 ParticleSystem *psystem = NULL;
 
 extern "C" void cudaInit(int argc, char **argv);
-extern "C" void copyArrayFromDevice(void *host, const void *device, unsigned int vbo, int size);
+//extern "C" void copyArrayFromDevice(void *host, const void *device, unsigned int vbo, int size);
 
 //initialize particle system
 void initParticleSystem(int numParticles, uint3 gridSize) {

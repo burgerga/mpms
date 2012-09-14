@@ -6,7 +6,7 @@
 #include<stdio.h>
 #include<string.h>
 
-#include "cuda_util.h"
+#include "cuda_util.cuh"
 
 #ifndef MAX
 #define MAX(a,b) (a > b ? a : b)

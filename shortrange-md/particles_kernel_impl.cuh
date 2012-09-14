@@ -5,8 +5,8 @@
 #include <stdio.h>
 #include <math.h>
 //TODO see what's in here
-#include "helper_math.h"
-#include "math_constants.h"
+//#include "helper_math.h"
+//#include "math_constants.h"
 #include "particles_kernel.cuh"
 
 // simulation parameters in constant memory
@@ -113,9 +113,9 @@ void reorderDataAndFindCellStartD(uint   *cellStart,        // output: cell star
         // Now use the sorted index to reorder the pos and vel data
         uint sortedIndex = gridParticleIndex[index];
 	//TODO FETCH
-        float4 pos = FETCH(oldPos, sortedIndex);       // macro does either global read or texture fetch
-        float4 vel = FETCH(oldVel, sortedIndex);       // see particles_kernel.cuh
-        float4 acc = FETCH(oldAcc, sortedIndex);       // see particles_kernel.cuh
+        float4 pos = oldPos[sortedIndex];       // macro does either global read or texture fetch
+        float4 vel = oldVel[sortedIndex];       // see particles_kernel.cuh
+        float4 acc = oldAcc[sortedIndex];       // see particles_kernel.cuh
 
         sortedPos[index] = pos;
         sortedVel[index] = vel;

@@ -2,9 +2,13 @@
  * 'Borrowed' from cuda particles sample
  * Copyright NVIDIA
  */
-
+#pragma once
 #ifndef __PARTICLESYSTEM_H__
 #define __PARTICLESYSTEM_H__
+
+#include <vector_functions.h>
+
+#include "particles_kernel.cuh"
 
 class ParticleSystem {
 public:
@@ -23,9 +27,10 @@ public:
 	};
 	
 	void update(float deltaTime);
+	void reset(ParticleConfig config);
 	
 	float *getArray(ParticleArray array);
-	void setArray(ParticleArray array, const float *data, uinst start, uint count);
+	void setArray(ParticleArray array, const float *data, uint start, uint count);
 	
 	int getNumParticles() const {
 		return ps_numParticles;
@@ -62,7 +67,7 @@ protected: //methods
 protected: //data
 	
 	bool ps_bInitialized;
-	uint m_numParticles;
+	uint ps_numParticles;
 
 	//CPU Data
 	float *ps_hPos;

@@ -16,7 +16,7 @@
 #include<particles_kernel_impl.cuh>
 
 #include "../cuda_helper/select_device.h"
-#include "../cuda_helper/cuda_util.h"
+#include "../cuda_helper/cuda_util.cuh"
 
 extern "C" {
 	void cudaInit(int CmdArgDevice) {
