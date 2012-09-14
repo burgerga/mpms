@@ -1,0 +1,95 @@
+/*
+ * NVIDIA stuff
+ * C wrappers around cuda stuff and kernel functions so they can be called from particleSystem.cpp
+ */
+
+//TODO see if neccessary
+#include<cstdlib>
+#include<cstdio>
+#include<string.h>
+
+#include<thrust/device_ptr.h>
+#include<thrust/for_each.h>
+#include<thrust/iterator/zip_iterator.h>
+#include<thrust/sort.h>
+
+#include<particles_kernel_impl.cuh>
+
+#include "../cuda_helper/select_device.h"
+#include "../cuda_helper/cuda_util.h"
+
+extern "C" {
+	void cudaInit(int CmdArgDevice) {
+		int devID = CmdArgDevice;
+		devID = findCudaDevice(devID);
+	}
+
+	uint iDivUp(uint a, uint b) {
+		return (a % b != 0) ? ( a / b + 1 ) : ( a / b );
+	}
+
+	void computeGridSize(uint n, uint blockSize, uint &numBlocks, uint &numThreads) {
+		numThreads = min(blockSize, n);
+		numBlocks = iDivUp(n, numThreads);
+	}
+
+	void integrateSystem1(	float *pos, float *vel, float *acc, float deltaTime, uint numParticles, float3 box) {
+		//construct the functor
+		integrate1_functor integrate1_op(deltaTime, box);
+		//wrap raw pointer to thrust::device_ptr
+		thrust::device_ptr<float4> d_pos4((float4 *) pos);
+		thrust::device_ptr<float4> d_vel4((float4 *) vel);
+		thrust::device_ptr<float4> d_acc4((float4 *) acc);
+		
+		thrust::for_each(
+			/*combine position, velocity and acceleration together in a tuple
+			and make them accesible with zip iterator */
+			//define begin of the zip iterator
+			thrust::make_zip_iterator(thrust::make_tuple(d_x4,d_v4,d_a4)),
+			//define end of the zip iterator
+			thrust::make_zip_iterator(thrust::make_tuple(d_x4+par.n,d_v4+par.n,d_a4+par.n)),
+			//functor to be executed on the tuple
+			integrate1_op
+		);
+	}
+
+	void calcHash( uint *gridParticleHash, uint *gridParticleIndex, float *pos, int numParticles) {
+		uint numThreads, numBlocks;
+		//TODO 256?
+		computeGridSize(numParticles, 256, numBlocks, numThreads);
+		
+		//execute kernel
+		calcHashD<<< numBlocks , numThreads >>>(gridParticleHash,gridParticleIndex, (float4 *) pos, numParticles);
+
+		//check for errors
+		myCudaCheckError();
+	}
+
+	
+	void reorderDataAndFindCellStart(uint *cellStart, uint *cellEnd,
+					float *sortedPos, float *sortedVel, float *sortedAcc,
+					uint *gridParticleHash, uint *gridParticleIndex, 
+					float *oldPos, float *oldVel, float *oldAcc,
+					 uint numParticles, uint numCells) {
+		uint numThreads, numBlocks;
+		computeGridSize(numParticles, 256, numBlocks, numThreads);
+
+		// set all cells to empty
+		myCudaSafeCall(cudaMemset(cellStart, 0xffffffff, numCells*sizeof(uint)));
+
+		uint smemSize = sizeof(uint)*(numThreads+1);
+		reorderDataAndFindCellStartD<<< numBlocks, numThreads, smemSize>>>(
+			cellStart, cellEnd,
+			(float4 *) sortedPos, (float4 *) sortedVel, (float4 *) sortedAcc,
+			gridParticleHash, gridParticleIndex,
+			(float4 *) oldPos, (float4 *) oldVel, (float4 *) oldAcc,
+			 numParticles);
+		myCudaCheckError();
+	}
+	
+	void sortParticles(uint *dGridParticleHash, uint *dGridParticleIndex, uint numParticles) {
+		thrust::sort_by_key(	thrust::device_ptr<uint>(dGridParticleHash),
+					thrust::device_ptr<uint>(dGridParticleHash + numParticles),
+					thrust::device_ptr<uint>(dGridParticleIndex));
+	}
+} // extern "C"

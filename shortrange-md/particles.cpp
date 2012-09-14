@@ -25,5 +25,49 @@ extern "C" void copyArrayFromDevice(void *host, const void *device, unsigned int
 //initialize particle system
 void initParticleSystem(int numParticles, uint3 gridSize) {
 	psystem = new ParticleSystem(numParticles, gridSize);
+	psystem->reset(ParticleSystem::CONFIG_GRID);
+}
+
+//TODO see if defined multiple times
+inline float frand() {
+	return rand() / (float) RAND_MAX;
+}
 	
+//TODO see what this does
+void initParams() {
+	timestep = 0.0f;
+
+}
+
+
+/*
+ * MAIN
+ */
+int main(int argc, char **argv) {
+	printf("%s Starting...\n",argv[0]);
+
+	numParticles = NUM_PARTICLES;
+	//TODO set appropiately
+	uint gridDim = GRID_SIZE;
+	numIterations = 0;
+
+	//TODO read parameters
 	
+	gridSize.x = gridSize.y = gridSize.z = gridDim;	
+	printf("grid: %d x %d x %d = %d cells\n", gridSize.x, gridSize.y, gridSize.z, gridSize.x*gridSize.y*gridSize.z);
+	printf("particles: %d\n", numParticles);
+
+	//setup cuda device
+	cudaInit(argc, argv);
+	
+	initParticleSystem(numParticles, gridSize);
+	initParams();
+
+	//TODO start loop
+
+	//clean up
+	if(psystem) delete psystem;
+
+	cudaDeviceReset();
+	return EXIT_SUCCESS;
+}

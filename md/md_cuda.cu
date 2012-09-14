@@ -20,7 +20,7 @@
 #include <thrust/transform_reduce.h>
 
 //local file from CUTIL
-#include "cutil_math.h"
+#include "../cuda_helper/cutil_math.h"
 
 //custom files
 #include "md_cuda.cuh"
@@ -28,7 +28,7 @@
 #include "boost_se.hpp" //resume (serialization) support
 #include "mt19937ar.h" 	//random number generator
 #include "util.hpp" //TODO some stuff
-#include "cuda_util.cuh" //TODO includes cuda.h
+#include "../cuda_helper/cuda_util.cuh" //TODO includes cuda.h
 #include "cpu_func.hpp" //TODO
 #include "error_analysis.hpp" //code for computing standard error
 

@@ -122,7 +122,7 @@ INCLUDES      := -I$(CUDA_INC_PATH) -I. -I.. -I../../common/inc -I../../../share
 LDFLAGS       += $(LIBPATH_OPENGL)
 
 # Target rules
-all: build
+all: build tags
 
 build: particles
 
@@ -152,3 +152,8 @@ run: build
 
 clean:
 	rm -f particles *.o
+
+tags: $(shell find . -name '*.[ch]*')
+	find . -name '*.[ch]*' | xargs ctags --langmap=c++:.cu.cuh
+
+.PHONY: all build run clean

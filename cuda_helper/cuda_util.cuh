@@ -1,3 +1,4 @@
+#pragma once
 #ifndef CUDA_UTIL_CUH
 #define CUDA_UTIL_CUH
 

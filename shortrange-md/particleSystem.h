@@ -11,6 +11,11 @@ public:
 	ParticleSystem(uint numParticles, uint3 gridSize);
 	~ParticleSystem();
 
+	enum ParticleConfig {
+		CONFIG_RANDOM,
+		CONFIG_GRID,
+	};
+
 	enum ParticleArray {
 		POSITION,
 		VELOCITY,
