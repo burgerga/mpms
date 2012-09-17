@@ -13,7 +13,7 @@
 #include<thrust/iterator/zip_iterator.h>
 #include<thrust/sort.h>
 
-#include<particles_kernel_impl.cuh>
+#include "particles_kernel_impl.cuh"
 
 #include "../cuda_helper/select_device.h"
 #include "../cuda_helper/cuda_util.cuh"
@@ -45,9 +45,9 @@ extern "C" {
 			/*combine position, velocity and acceleration together in a tuple
 			and make them accesible with zip iterator */
 			//define begin of the zip iterator
-			thrust::make_zip_iterator(thrust::make_tuple(d_x4,d_v4,d_a4)),
+			thrust::make_zip_iterator(thrust::make_tuple(d_pos4,d_vel4,d_acc4)),
 			//define end of the zip iterator
-			thrust::make_zip_iterator(thrust::make_tuple(d_x4+par.n,d_v4+par.n,d_a4+par.n)),
+			thrust::make_zip_iterator(thrust::make_tuple(d_pos4+numParticles,d_vel4+numParticles,d_acc4+numParticles)),
 			//functor to be executed on the tuple
 			integrate1_op
 		);

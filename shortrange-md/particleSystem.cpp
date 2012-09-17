@@ -6,13 +6,17 @@
 #include "particleSystem.cuh"
 #include "particles_kernel.cuh"
 
+#include "../cuda_helper/cutil_math.h"
+#include "../cuda_helper/cuda_util.cuh"
+
 //TODO look for alternatives
 #include <assert.h>
 #include <math.h>
-//#include <memory.h>
+#include <memory.h>
 #include <cstdio>
 #include <cstdlib>
 #include <algorithm>
+#include <string.h>
 
 #ifndef PI_F
 #define PI_F 3.141592654f
@@ -35,7 +39,7 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize) :
 	//float3 worldSize = make_float3(2.0f, 2.0f, 2.0f);
 
 	//TODO
-	ps_gridSortBits = 18 //increase for larger grids
+	ps_gridSortBits = 18; //increase for larger grids
 	
 	//set simulation parameters
 	ps_params.gridSize = ps_gridSize;
@@ -61,7 +65,7 @@ void ParticleSystem::_initialize(uint numParticles) {
 	assert(!ps_bInitialized);
 
 	ps_numParticles = numParticles;
-	unsigned int memSize = sizeof(float)*4*ps_numParticles
+	unsigned int memSize = sizeof(float)*4*ps_numParticles;
 
 	//allocate host storage
 	//TODO check if needed
@@ -163,8 +167,8 @@ void ParticleSystem::update(float deltaTime) {
 
 void ParticleSystem::dumpGrid() {
 	//dump grid information
-	copyArrayFromDevice(ps_hCellStart, ps_dCellStart, 0, ps_numGridCells*sizeof(uint));
-	copyArrayFromDevice(ps_hCellEnd, ps_dCellEnd, 0, ps_numGridCells*sizeof(uint));
+	copyArrayFromDevice(ps_hCellStart, ps_dCellStart, ps_numGridCells*sizeof(uint));
+	copyArrayFromDevice(ps_hCellEnd, ps_dCellEnd, ps_numGridCells*sizeof(uint));
 	uint maxCellSize = 0;
 
 	for( uint i = 0; i < ps_numGridCells; ++i) {
@@ -180,9 +184,9 @@ void ParticleSystem::dumpGrid() {
 
 void ParticleSystem::dumpParticles(uint start, uint count) {
 	//debug
-	copyArrayFromDevice(ps_hPos, ps_dPos, 0, count*4*sizeof(float));
-	copyArrayFromDevice(ps_hVel, ps_dVel, 0, count*4*sizeof(float));
-	copyArrayFromDevice(ps_hAcc, ps_dAcc, 0, count*4*sizeof(float));
+	copyArrayFromDevice(ps_hPos, ps_dPos, count*4*sizeof(float));
+	copyArrayFromDevice(ps_hVel, ps_dVel, count*4*sizeof(float));
+	copyArrayFromDevice(ps_hAcc, ps_dAcc, count*4*sizeof(float));
 	
 	for( uint i = start; i < start+count; ++i) {
 		//printf("%d: ", i);
@@ -214,7 +218,7 @@ float *ParticleSystem::getArray(ParticleArray array) {
 			break;
 	}
 
-	copyArrayFromDevice(hdata, ddata, 0, ps_numParticles*4*sizeof(float));
+	copyArrayFromDevice(hdata, ddata, ps_numParticles*4*sizeof(float));
 	return hdata;
 }
 
@@ -271,14 +275,21 @@ void ParticleSystem::reset(ParticleConfig config) {
 	switch(config) {
 		default:
 		case CONFIG_GRID:
+		{
 			//TODO determine grid size
 			uint s = (int) ceilf(powf((float) ps_numParticles, 1.0f/ 3.0f));
 			//TODO square grid?
+			uint gridSize[3];
 			gridSize[0] = gridSize[1] = gridSize[2] = s;
 			//TODO determine spacing
 			float spacing = 1.0f;
 			initGrid(gridSize, spacing, ps_numParticles);
 			break;
+		}
 		case CONFIG_RANDOM:
-			int p = 0
+		{
+			int p = 0;
+		}
+	}
+}
 

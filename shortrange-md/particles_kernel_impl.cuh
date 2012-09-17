@@ -9,8 +9,47 @@
 //#include "math_constants.h"
 #include "particles_kernel.cuh"
 
+#include "../cuda_helper/cutil_math.h"
+
 // simulation parameters in constant memory
 __constant__ SimParams params;
+
+struct integrate1_functor{
+	float _dt;
+	float3 _box;
+	//constructor
+	__host__ __device__ integrate1_functor(float dt, float3 box) : _dt(dt), _box(box) {}
+	//the actual function
+	//the function is templated to allow for any tuple
+	template <typename tuple> __host__ __device__ void operator()(tuple t){
+		//extract tuple
+		//get position from tuple
+		volatile float4 x4 = thrust::get<0>(t);
+		//get velocity from tuple
+		volatile float4 v4 = thrust::get<1>(t);
+		//get acceleration from tuple
+		volatile float4 a4 = thrust::get<2>(t);
+		//convert float4 to float3
+		float3 x3 = make_float3(x4.x, x4.y, x4.z);
+		float3 v3 = make_float3(v4.x, v4.y, v4.z);
+		float3 a3 = make_float3(a4.x, a4.y, a4.z);
+		//first velocity verlet integration step:  x = x + v*dt + 0.5*a*dt^2
+		x3 += v3 * _dt + 0.5f * a3 * _dt * _dt;
+		//apply periodic boundary conditions
+		if(x3.x < 0.0f)		x3.x += _box.x;
+		if(x3.x > _box.x)	x3.x -= _box.x;
+		if(x3.y < 0.0f)		x3.y += _box.y;
+		if(x3.y > _box.y)	x3.y -= _box.y;
+		if(x3.z < 0.0f)		x3.z += _box.z;
+		if(x3.z > _box.z)	x3.z -= _box.z;
+		//update velocity:  v = v + 0.5*a*dt
+		v3 += 0.5f * a3 * _dt;
+		
+		//store results back in tuple
+		thrust::get<0>(t) = make_float4( x3, x4.w);	
+		thrust::get<1>(t) = make_float4( v3, v4.w);	
+	}
+};
 
 // calculate position in uniform grid
 __device__ int3 calcGridPos(float3 p) {

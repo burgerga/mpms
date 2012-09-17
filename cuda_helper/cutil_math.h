@@ -19,11 +19,12 @@
 
     Thanks to Linh Hah for additions and fixes.
 */
-
+#pragma once
 #ifndef CUTIL_MATH_H
 #define CUTIL_MATH_H
 
 #include "cuda_runtime.h"
+#include "stdlib.h"
 
 typedef unsigned int uint;
 typedef unsigned short ushort;

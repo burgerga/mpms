@@ -30,7 +30,7 @@ public:
 	void reset(ParticleConfig config);
 	
 	float *getArray(ParticleArray array);
-	void setArray(ParticleArray array, const float *data, uint start, uint count);
+	void setArray(ParticleArray array, const float *data, int start, int count);
 	
 	int getNumParticles() const {
 		return ps_numParticles;
@@ -62,7 +62,7 @@ protected: //methods
 	void _initialize(uint numParticles);
 	void _finalize();
 
-	void initGrid(uint *size, float spacing, float jitter, uint numParticles);
+	void initGrid(uint *size, float spacing, uint numParticles);
 
 protected: //data
 	

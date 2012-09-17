@@ -118,7 +118,8 @@ endif
 
 
 # Common includes and paths for CUDA
-INCLUDES      := -I$(CUDA_INC_PATH) -I. -I.. -I../../common/inc -I../../../shared/inc
+#INCLUDES      := -I$(CUDA_INC_PATH)  -I. -I.. -I../../common/inc -I../../../shared/inc
+INCLUDES      := -I$(CUDA_INC_PATH) 
 LDFLAGS       += $(LIBPATH_OPENGL)
 
 # Target rules
@@ -153,7 +154,7 @@ run: build
 clean:
 	rm -f particles *.o
 
-tags: $(shell find . -name '*.[ch]*')
-	find . -name '*.[ch]*' | xargs ctags --langmap=c++:.cu.cuh
+tags: $(shell find . -name '*.[ch]*') $(shell find ../cuda_helper -name '*.[ch]*')
+	 ctags --langmap=c++:.cu.cuh $^
 
 .PHONY: all build run clean

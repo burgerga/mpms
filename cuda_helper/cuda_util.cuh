@@ -1,4 +1,4 @@
-#pragma once
+//#pragma once
 #ifndef CUDA_UTIL_CUH
 #define CUDA_UTIL_CUH
 
@@ -115,10 +115,9 @@ void deviceSync()
 	myCudaSafeCall(cudaDeviceSynchronize());
 }
 
-void copyArrayToDevice(void* device, const void* host, int size)
+void copyArrayToDevice(void* device, const void* host, int offset, int size)
 {
-	//cutilSafeCall(cudaMemcpy(device , host, size, cudaMemcpyHostToDevice));
-	myCudaSafeCall(cudaMemcpy(device , host, size, cudaMemcpyHostToDevice));
+	myCudaSafeCall(cudaMemcpy((char *) device + offset, host, size, cudaMemcpyHostToDevice));
 }
 
 void copyArrayFromDevice(void* host, const void* device, int size)
