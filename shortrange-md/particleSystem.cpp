@@ -7,7 +7,7 @@
 #include "particles_kernel.cuh"
 
 #include "../cuda_helper/cutil_math.h"
-#include "../cuda_helper/cuda_util.cuh"
+//#include "../cuda_helper/cuda_util.cuh"
 
 //TODO look for alternatives
 #include <assert.h>

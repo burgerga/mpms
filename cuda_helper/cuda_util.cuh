@@ -92,37 +92,4 @@ private:
 	bool mStopped;
 	cudaEvent_t mStart, mStop;
 };
-
-/*
- * SOME USEFUL FUNCTIONS
- */
-
-void allocateDeviceArray(void **devPtr, size_t size)
-{
-	//cutilSafeCall(cudaMalloc(devPtr, size));
-	myCudaSafeCall(cudaMalloc(devPtr, size));
-}
-
-void freeDeviceArray(void *devPtr)
-{
-	//cutilSafeCall(cudaFree(devPtr));
-	myCudaSafeCall(cudaFree(devPtr));
-}
-
-void deviceSync()
-{
-	//cutilSafeCall(cudaDeviceSynchronize());
-	myCudaSafeCall(cudaDeviceSynchronize());
-}
-
-void copyArrayToDevice(void* device, const void* host, int offset, int size)
-{
-	myCudaSafeCall(cudaMemcpy((char *) device + offset, host, size, cudaMemcpyHostToDevice));
-}
-
-void copyArrayFromDevice(void* host, const void* device, int size)
-{ 
-	//cutilSafeCall(cudaMemcpy(host, device, size, cudaMemcpyDeviceToHost));
-	myCudaSafeCall(cudaMemcpy(host, device, size, cudaMemcpyDeviceToHost));
-}
 #endif

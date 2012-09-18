@@ -13,13 +13,13 @@ extern "C"
 {
     void cudaInit(int argc, char **argv);
 
-    //void allocateArray(void **devPtr, int size);
-    //void freeArray(void *devPtr);
+    void allocateDeviceArray(void **devPtr, int size);
+    void freeDeviceArray(void *devPtr);
 
     void threadSync();
 
-    //void copyArrayFromDevice(void *host, const void *device, struct cudaGraphicsResource **cuda_vbo_resource, int size);
-    //void copyArrayToDevice(void *device, const void *host, int offset, int size);
+    void copyArrayFromDevice(void *host, const void *device, int size);
+    void copyArrayToDevice(void *device, const void *host, int offset, int size);
 
 
     void setParameters(SimParams *hostParams);

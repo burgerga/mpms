@@ -16,12 +16,47 @@
 #include "particles_kernel_impl.cuh"
 
 #include "../cuda_helper/select_device.h"
-#include "../cuda_helper/cuda_util.cuh"
+//#include "../cuda_helper/cuda_util.cuh"
 
 extern "C" {
 	void cudaInit(int CmdArgDevice) {
 		int devID = CmdArgDevice;
 		devID = findCudaDevice(devID);
+	}
+
+	void allocateDeviceArray(void **devPtr, size_t size)
+	{
+		//cutilSafeCall(cudaMalloc(devPtr, size));
+		myCudaSafeCall(cudaMalloc(devPtr, size));
+	}
+
+	void freeDeviceArray(void *devPtr)
+	{
+		//cutilSafeCall(cudaFree(devPtr));
+		myCudaSafeCall(cudaFree(devPtr));
+	}
+
+	void copyArrayToDevice(void* device, const void* host, int offset, int size)
+	{
+		myCudaSafeCall(cudaMemcpy((char *) device + offset, host, size, cudaMemcpyHostToDevice));
+	}
+
+	void copyArrayFromDevice(void* host, const void* device, int size)
+	{ 
+		//cutilSafeCall(cudaMemcpy(host, device, size, cudaMemcpyDeviceToHost));
+		myCudaSafeCall(cudaMemcpy(host, device, size, cudaMemcpyDeviceToHost));
+	}
+
+	void deviceSync()
+	{
+		//cutilSafeCall(cudaDeviceSynchronize());
+		myCudaSafeCall(cudaDeviceSynchronize());
+	}
+
+	void setParameters(SimParams *hostParams)
+	{
+		// copy parameters to constant memory
+		myCudaSafeCall(cudaMemcpyToSymbol(params, hostParams, sizeof(SimParams)));
 	}
 
 	uint iDivUp(uint a, uint b) {
