@@ -11,6 +11,7 @@
 //TODO is this needed?
 #define GRID_SIZE 64
 #define NUM_PARTICLES 1024
+#define NUM_ITER 1000
 
 uint numParticles = 0;
 uint3 gridSize;
@@ -51,11 +52,10 @@ int main(int argc, char **argv) {
 	numParticles = NUM_PARTICLES;
 	//TODO set appropiately
 	uint gridDim = GRID_SIZE;
-	numIterations = 0;
+	numIterations = NUM_ITER;
 
 	//TODO read parameters
-	
-	gridSize.x = gridSize.y = gridSize.z = gridDim;	
+	gridSize.x = gridSize.y = gridSize.z = gridDim;
 	printf("grid: %d x %d x %d = %d cells\n", gridSize.x, gridSize.y, gridSize.z, gridSize.x*gridSize.y*gridSize.z);
 	printf("particles: %d\n", numParticles);
 

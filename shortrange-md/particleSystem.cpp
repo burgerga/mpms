@@ -64,6 +64,9 @@ ParticleSystem::~ParticleSystem() {
 void ParticleSystem::_initialize(uint numParticles) {
 	assert(!ps_bInitialized);
 
+	//TODO seed random number generator
+	srand(1973);
+
 	ps_numParticles = numParticles;
 	unsigned int memSize = sizeof(float)*4*ps_numParticles;
 
@@ -246,8 +249,6 @@ inline float frand() {
 
 void ParticleSystem::initGrid(uint *size, float spacing, uint numParticles) { 
 	//TODO make right initialization
-	//TODO seed random number generator
-	srand(1973);
 
 	for(uint z = 0; z<size[2]; ++z) {
 		for(uint y = 0; y<size[1]; ++y) {
@@ -271,7 +272,7 @@ void ParticleSystem::initGrid(uint *size, float spacing, uint numParticles) {
 	}
 }
 
-void ParticleSystem::reset(ParticleConfig config) {
+void ParticleSystem::resetPos(ParticleConfig config) {
 	switch(config) {
 		default:
 		case CONFIG_GRID:
@@ -289,7 +290,30 @@ void ParticleSystem::reset(ParticleConfig config) {
 		case CONFIG_RANDOM:
 		{
 			int p = 0;
+			for(uint i = 0; i < ps_numParticles; ++i) {
+				ps_hPos[p++] = frand();
+				ps_hPos[p++] = frand();
+				ps_hPos[p++] = frand();
+				ps_hPos[p++] = 1.0f; //radius
+			}
+			break;
 		}
 	}
+	setArray(POSITION, m_hPos, 0, m_numParticles);
+	resetVel();
+	
 }
+
+void ParticleSystem::resetVel() {
+	int p = 0;
+	for(uint i = 0; i < ps_numParticles; ++i) {	
+		ps_hVel[p++] = frand();
+		ps_hVel[p++] = frand();
+		ps_hVel[p++] = frand();
+		ps_hVel[p++] = 0;
+	}
+	//TODO correct for center of mass and shit
+	setArray( VELOCITY, m_hVel, 0, m_numParticles);
+}
+
 
