@@ -19,6 +19,8 @@ struct SimParams
     float3 worldOrigin;
     float3 cellSize;
 
+	float temperature;
+
     uint numBodies;
     uint maxParticlesPerCell;
 };

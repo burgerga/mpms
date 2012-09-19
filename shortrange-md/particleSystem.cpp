@@ -299,21 +299,57 @@ void ParticleSystem::resetPos(ParticleConfig config) {
 			break;
 		}
 	}
-	setArray(POSITION, m_hPos, 0, m_numParticles);
+	setArray(POSITION, ps_hPos, 0, ps_numParticles);
 	resetVel();
 	
 }
 
 void ParticleSystem::resetVel() {
+	//TODO properly store kinetic energy somewhere
+	float kinEnergy;
 	int p = 0;
+	float sumVel[3] = {0.0f, 0.0f, 0.0f};
 	for(uint i = 0; i < ps_numParticles; ++i) {	
-		ps_hVel[p++] = frand();
-		ps_hVel[p++] = frand();
-		ps_hVel[p++] = frand();
-		ps_hVel[p++] = 0;
+		//TODO change to gaussian
+		ps_hVel[p] = frand();
+		sumVel[0] += ps_hVel[p++];
+		ps_hVel[p] = frand();
+		sumVel[1] += ps_hVel[p++];
+		ps_hVel[p] = frand();
+		sumVel[2] += ps_hVel[p++];
+		ps_hVel[p++] = 1.0f;
 	}
 	//TODO correct for center of mass and shit
-	setArray( VELOCITY, m_hVel, 0, m_numParticles);
+	//calculate velocity center of mass
+	sumVel[0] /= ps_numParticles;
+	sumVel[1] /= ps_numParticles;
+	sumVel[2] /= ps_numParticles;
+
+	//set velocity center of mass to zero and compute kinetic energy
+	kinEnergy = 0.0f;
+	for( uint i = 0; i < ps_numParticles; ++i) {
+		uint ii = 4*i;
+		ps_hVel[ii+0] -= sumVel[0];
+		ps_hVel[ii+1] -= sumVel[1];
+		ps_hVel[ii+2] -= sumVel[2];
+		kinEnergy += ps_hVel[ii]*ps_hVel[ii]+ps_hVel[ii+1]*ps_hVel[ii+1]+ps_hVel[ii+2]*ps_hVel[ii+2];
+	}
+	kinEnergy /= 2.0f;
+	//compute instanteneous temperature
+	float instaTemp = kinEnergy/ps_numParticles * 2.0f / 3.0f;
+	//compute scalefactor needed to get the desired temperature
+	//TODO include ps_temp in parameters
+	float scaleFactor = sqrtf(ps_params.temperature/instaTemp);
+	kinEnergy = 0.0f;
+	for( uint i = 0; i < ps_numParticles; ++i) {
+		uint ii = 4*i;
+		ps_hVel[ii+0] *= scaleFactor;
+		ps_hVel[ii+1] *= scaleFactor;
+		ps_hVel[ii+2] *= scaleFactor;
+		//TODO this can be done more efficiently I think
+		kinEnergy += ps_hVel[ii]*ps_hVel[ii]+ps_hVel[ii+1]*ps_hVel[ii+1]+ps_hVel[ii+2]*ps_hVel[ii+2];
+	}
+	setArray( VELOCITY, ps_hVel, 0, ps_numParticles);
 }
 
 

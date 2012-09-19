@@ -22,13 +22,13 @@ int iterations = 1;
 
 ParticleSystem *psystem = NULL;
 
-extern "C" void cudaInit(int argc, char **argv);
+extern "C" void cudaInit(int cmdArgDevice);
 //extern "C" void copyArrayFromDevice(void *host, const void *device, unsigned int vbo, int size);
 
 //initialize particle system
 void initParticleSystem(int numParticles, uint3 gridSize) {
 	psystem = new ParticleSystem(numParticles, gridSize);
-	psystem->reset(ParticleSystem::CONFIG_GRID);
+	psystem->resetPos(ParticleSystem::CONFIG_GRID);
 }
 
 //TODO see if defined multiple times
@@ -60,7 +60,8 @@ int main(int argc, char **argv) {
 	printf("particles: %d\n", numParticles);
 
 	//setup cuda device
-	cudaInit(argc, argv);
+	//TODO detect commandline parameter
+	cudaInit(-1);
 	
 	initParticleSystem(numParticles, gridSize);
 	initParams();

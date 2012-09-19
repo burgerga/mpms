@@ -27,7 +27,8 @@ public:
 	};
 	
 	void update(float deltaTime);
-	void reset(ParticleConfig config);
+	void resetPos(ParticleConfig config);
+	void resetVel();
 	
 	float *getArray(ParticleArray array);
 	void setArray(ParticleArray array, const float *data, int start, int count);

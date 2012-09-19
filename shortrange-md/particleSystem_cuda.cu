@@ -19,8 +19,8 @@
 //#include "../cuda_helper/cuda_util.cuh"
 
 extern "C" {
-	void cudaInit(int CmdArgDevice) {
-		int devID = CmdArgDevice;
+	void cudaInit(int cmdArgDevice) {
+		int devID = cmdArgDevice;
 		devID = findCudaDevice(devID);
 	}
 
