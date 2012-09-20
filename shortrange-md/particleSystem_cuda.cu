@@ -68,6 +68,13 @@ extern "C" {
 		numBlocks = iDivUp(n, numThreads);
 	}
 
+	/*
+	 * the function that is called for the first integration step
+	 * first the integrate1 functor is constructed with the right time step and box size
+	 * then all particles are updated in parallel by using thrust::for_each,
+	 * which calls the functor for every particle
+	 */
+	//TODO make sure box is defined
 	void integrateSystem1(	float *pos, float *vel, float *acc, float deltaTime, uint numParticles, float3 box) {
 		//construct the functor
 		integrate1_functor integrate1_op(deltaTime, box);
@@ -87,6 +94,22 @@ extern "C" {
 			integrate1_op
 		);
 	}
+
+	/*
+	 * function to call for the second integration step
+	 * for explanation see d_integrate1
+	 */
+	void integrateSystem2( float *vel, float *acc, float deltaTime, uint numParticles) {
+		integrate2_functor integrate2_op(deltaTime);
+		thrust::device_ptr<float4> d_vel4((float4 *) vel);
+		thrust::device_ptr<float4> d_acc4((float4 *) acc);
+		thrust::for_each(
+			thrust::make_zip_iterator(thrust::make_tuple(d_vel4, d_acc4)),
+			thrust::make_zip_iterator(thrust::make_tuple(d_vel4+numParticles, d_acc4+numParticles)),
+			integrate2_op
+		);
+	}
+
 
 	void calcHash( uint *gridParticleHash, uint *gridParticleIndex, float *pos, int numParticles) {
 		uint numThreads, numBlocks;

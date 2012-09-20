@@ -66,7 +66,7 @@ NVCC            ?= $(CUDA_BIN_PATH)/nvcc
 GCC             ?= g++
 
 # Extra user flags
-EXTRA_NVCCFLAGS ?=
+EXTRA_NVCCFLAGS ?= --ptxas-options=-v
 EXTRA_LDFLAGS   ?=
 EXTRA_CCFLAGS   ?=
 

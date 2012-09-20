@@ -319,7 +319,6 @@ void ParticleSystem::resetVel() {
 		sumVel[2] += ps_hVel[p++];
 		ps_hVel[p++] = 1.0f;
 	}
-	//TODO correct for center of mass and shit
 	//calculate velocity center of mass
 	sumVel[0] /= ps_numParticles;
 	sumVel[1] /= ps_numParticles;
@@ -338,7 +337,6 @@ void ParticleSystem::resetVel() {
 	//compute instanteneous temperature
 	float instaTemp = kinEnergy/ps_numParticles * 2.0f / 3.0f;
 	//compute scalefactor needed to get the desired temperature
-	//TODO include ps_temp in parameters
 	float scaleFactor = sqrtf(ps_params.temperature/instaTemp);
 	kinEnergy = 0.0f;
 	for( uint i = 0; i < ps_numParticles; ++i) {

@@ -14,6 +14,12 @@
 // simulation parameters in constant memory
 __constant__ SimParams params;
 
+/*
+ * functor that does the first integration step
+ * a functor is an object that can be used as function by overloading the operator()
+ * the benefit of a functor is that you can initialize using a constructor 
+ * and can be passed around so that you can use it in the algorithmic functions such as for_each
+ */
 struct integrate1_functor{
 	float _dt;
 	float3 _box;
@@ -48,6 +54,28 @@ struct integrate1_functor{
 		//store results back in tuple
 		thrust::get<0>(t) = make_float4( x3, x4.w);	
 		thrust::get<1>(t) = make_float4( v3, v4.w);	
+	}
+};
+
+/*
+ * functor for the second integration step
+ * for explanation see the integrate1_functor
+ */
+struct integrate2_functor{
+	float _dt;
+	__host__ __device__ integrate2_functor(float dt) : _dt(dt) {}
+	template <typename Tuple>
+	__host__ __device__ void operator()(Tuple t){
+		//extract tuple
+		volatile float4 v4 = thrust::get<0>(t);
+		volatile float4 a4 = thrust::get<1>(t);
+		float3 v3 = make_float3(v4.x, v4.y, v4.z);
+		float3 a3 = make_float3(a4.x, a4.y, a4.z);
+		// v += 0.5*a*dt
+		v3 += 0.5f * a3 * _dt;
+		
+		//store results
+		thrust::get<0>(t) = make_float4( v3, dot(v3,v3));	
 	}
 };
 

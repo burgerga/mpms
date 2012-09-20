@@ -30,6 +30,11 @@ extern "C"
                          float deltaTime,
                          uint numParticles);
 
+    void integrateSystem2(float *vel,
+                         float *acc,
+                         float deltaTime,
+                         uint numParticles);
+
     void calcHash(uint  *gridParticleHash,
                   uint  *gridParticleIndex,
                   float *pos,
