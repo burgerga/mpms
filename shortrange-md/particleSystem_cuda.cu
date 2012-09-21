@@ -69,6 +69,17 @@ extern "C" {
 	}
 
 	/*
+	 * compute the acceleration by using the nbody interaction
+	 */
+	void accelerateNBody(float *pos, float *acc, uint numParticles, float halfBox) {
+		//TODO set 256?
+		uint numBlocks, numThreads;
+		computeGridSize(numParticles, 256, numBlocks, numThreads);
+		//TODO set box
+		calculate_forces_nbody <<< numBlocks, numThreads, numThreads*sizeof(float4) >>>((float4 *) pos, (float4 *) acc, halfBox, numParticles);
+	}
+
+	/*
 	 * the function that is called for the first integration step
 	 * first the integrate1 functor is constructed with the right time step and box size
 	 * then all particles are updated in parallel by using thrust::for_each,

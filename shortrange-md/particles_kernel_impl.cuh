@@ -191,4 +191,76 @@ void reorderDataAndFindCellStartD(uint   *cellStart,        // output: cell star
 
 
 }
+
+/*
+ * returns particle-particle interaction
+ */
+__device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj, float4 a4_pi, float hl ){
+	float3 xr3;
+	xr3.x = x4_pi.x - x4_pj.x;
+	xr3.y = x4_pi.y - x4_pj.y;
+	xr3.z = x4_pi.z - x4_pj.z;
+	if(xr3.x < - hl) xr3.x += 2*hl;
+	if(xr3.x >   hl) xr3.x -= 2*hl;
+	if(xr3.y < - hl) xr3.y += 2*hl;
+	if(xr3.y >   hl) xr3.y -= 2*hl;
+	if(xr3.z < - hl) xr3.z += 2*hl;
+	if(xr3.z >   hl) xr3.z -= 2*hl;
+	float r2 = dot(xr3,xr3);
+	//checks if the particles are the same (distance == 0) or if one particle is dummy (distance == inf)
+	if(r2==0.0f || isinf(r2)) return a4_pi; 
+	float r6i = 1/(r2*r2*r2);
+	float ff = 48*r6i*(r6i-0.5f);
+	a4_pi += make_float4(ff/r2*xr3,ff);
+	return a4_pi;
+}
+
+/*
+ * calculate ppInteraction for a tile in the n x n acceleration matrix
+ */
+__device__ float4 tile_calculation(float4 myPos, float4 accel, float hl){
+	extern __shared__ float4 shPos[];
+	for( int i = 0; i < blockDim.x; ++i){
+		//shPos[i] is accesed by all threads at the same time, but because it is in shared memory, broadcast is used
+		accel = ppInteraction(myPos, shPos[i], accel, hl);
+	}
+	return accel;
+}
+
+/*
+ * kernel that calculates acceleration
+ * //TODO still needs to be wrapped with launch configuration to clean up code
+ * this kernel is executed in parallel so many threads are running this at the same time
+ * the thread id that is calculated determines which particle is updated
+ */
+__global__ void calculate_forces_nbody(float4 *d_x4, float4 *d_a4, float hl, int n){
+	//compute global thread id	
+	int gtid = blockIdx.x * blockDim.x + threadIdx.x; 
+	//reserve some space in shared memory to store information that must be accessed by all threads at the same time
+	extern __shared__ float4 shPos[];
+	//reserve space to store own position
+	float4 myPos;
+	//set acceleration to zero
+	float4 acc = make_float4(0.0f);
+	//if the thread is responsible for a real (not dummy) particle load my position
+	if(gtid < n) myPos = d_x4[gtid];
+	//do calculation on a tile (the size of which is determined by the launch configuration)
+	for( int tile = 0; tile < gridDim.x ; ++tile){
+		//see which particle I am responsible for in this tile
+		int idx = tile * blockDim.x + threadIdx.x;
+		//if it is a real particle store it's position in shared memory
+		//TODO use ()?:
+		if(idx < n)	shPos[threadIdx.x] = d_x4[idx];
+		//if it is a dummy set the particles position in shared memory to inf
+		else shPos[threadIdx.x] = make_float4(logf(0));
+		//synchronize to make sure that we're al at the same point of execution, needed for memory broadcast
+		__syncthreads();
+		//if responsible for a real particle calculate acceleration due to the particles in the tile
+		if(gtid < n) acc = tile_calculation(myPos, acc, hl);
+		//sync again
+		__syncthreads();
+	}
+	//if real particle store acceleration
+	if(gtid < n) d_a4[gtid] = acc;
+}
 #endif

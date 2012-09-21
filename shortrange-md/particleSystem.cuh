@@ -30,6 +30,10 @@ extern "C"
                          float deltaTime,
                          uint numParticles);
 
+	//TODO see if box can be accessed from constant memory
+	void accelerateNBody(float *pos, float *acc, uint numParticles, float halfBox);
+	
+
     void integrateSystem2(float *vel,
                          float *acc,
                          float deltaTime,
