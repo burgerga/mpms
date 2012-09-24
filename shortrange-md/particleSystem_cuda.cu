@@ -71,12 +71,12 @@ extern "C" {
 	/*
 	 * compute the acceleration by using the nbody interaction
 	 */
-	void accelerateNBody(float *pos, float *acc, uint numParticles, float halfBox) {
+	void accelerateNBody(float *pos, float *acc, uint numParticles) {
 		//TODO set 256?
 		uint numBlocks, numThreads;
 		computeGridSize(numParticles, 256, numBlocks, numThreads);
 		//TODO set box
-		calculate_forces_nbody <<< numBlocks, numThreads, numThreads*sizeof(float4) >>>((float4 *) pos, (float4 *) acc, halfBox, numParticles);
+		calculate_forces_nbody <<< numBlocks, numThreads, numThreads*sizeof(float4) >>>((float4 *) pos, (float4 *) acc, numParticles);
 	}
 
 	/*
@@ -86,9 +86,9 @@ extern "C" {
 	 * which calls the functor for every particle
 	 */
 	//TODO make sure box is defined
-	void integrateSystem1(	float *pos, float *vel, float *acc, float deltaTime, uint numParticles, float3 box) {
+	void integrateSystem1(	float *pos, float *vel, float *acc, float deltaTime, uint numParticles) {
 		//construct the functor
-		integrate1_functor integrate1_op(deltaTime, box);
+		integrate1_functor integrate1_op(deltaTime);
 		//wrap raw pointer to thrust::device_ptr
 		thrust::device_ptr<float4> d_pos4((float4 *) pos);
 		thrust::device_ptr<float4> d_vel4((float4 *) vel);

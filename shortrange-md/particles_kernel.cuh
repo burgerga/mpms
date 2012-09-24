@@ -23,6 +23,7 @@ struct SimParams
 
     uint numBodies;
     uint maxParticlesPerCell;
+	float3 box;
 };
 
 #endif

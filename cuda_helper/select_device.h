@@ -189,7 +189,7 @@ inline int findCudaDevice(int CmdArgDevice)
 
     cudaDeviceProp deviceProp;
     myCudaSafeCall(cudaGetDeviceProperties(&deviceProp, devID));
-    printf("GPU Device %d: \"%s\" with compute capability %d.%d\n\n", 
+    printf("GPU Device %d: \"%s\" with compute capability %d.%d\n", 
 	devID, deviceProp.name, deviceProp.major, deviceProp.minor);
 
     return devID;

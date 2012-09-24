@@ -12,13 +12,12 @@
 #define GRID_SIZE 64
 #define NUM_PARTICLES 1024
 #define NUM_ITER 1000
+#define TIMESTEP 0.003f
 
 uint numParticles = 0;
 uint3 gridSize;
 int numIterations = 0; //run until exit
-
-float timestep = 0.5f;
-int iterations = 1;
+float deltaTime;
 
 ParticleSystem *psystem = NULL;
 
@@ -36,13 +35,6 @@ inline float frand() {
 	return rand() / (float) RAND_MAX;
 }
 	
-//TODO see what this does
-void initParams() {
-	timestep = 0.0f;
-
-}
-
-
 /*
  * MAIN
  */
@@ -53,6 +45,7 @@ int main(int argc, char **argv) {
 	//TODO set appropiately
 	uint gridDim = GRID_SIZE;
 	numIterations = NUM_ITER;
+	deltaTime = TIMESTEP;
 
 	//TODO read parameters
 	gridSize.x = gridSize.y = gridSize.z = gridDim;
@@ -60,17 +53,23 @@ int main(int argc, char **argv) {
 	printf("particles: %d\n", numParticles);
 
 	//setup cuda device
+	printf("Initializing CUDA...\n");
 	//TODO detect commandline parameter
 	cudaInit(-1);
 	
+	//initializing particle system
+	printf("Initializing particle system...\n");
 	initParticleSystem(numParticles, gridSize);
-	initParams();
 
 	//TODO start loop
+	printf("Starting simulation...\n");
+	psystem->startMDSimulation(numIterations, ParticleSystem::NBODY, deltaTime);
 
 	//clean up
+	printf("Cleaning up...\n");
 	if(psystem) delete psystem;
 
 	cudaDeviceReset();
+	printf("Exiting...\n");
 	return EXIT_SUCCESS;
 }

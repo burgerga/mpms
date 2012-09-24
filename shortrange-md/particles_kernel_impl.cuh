@@ -24,7 +24,9 @@ struct integrate1_functor{
 	float _dt;
 	float3 _box;
 	//constructor
-	__host__ __device__ integrate1_functor(float dt, float3 box) : _dt(dt), _box(box) {}
+	__host__ __device__ integrate1_functor(float dt) : _dt(dt) {
+		_box = params.box;
+	}
 	//the actual function
 	//the function is templated to allow for any tuple
 	template <typename tuple> __host__ __device__ void operator()(tuple t){
@@ -195,8 +197,10 @@ void reorderDataAndFindCellStartD(uint   *cellStart,        // output: cell star
 /*
  * returns particle-particle interaction
  */
-__device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj, float4 a4_pi, float hl ){
+__device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj, float4 a4_pi){
 	float3 xr3;
+	//TODO assumes cubic box
+	float hl = params.box.x/ 2.0f;
 	xr3.x = x4_pi.x - x4_pj.x;
 	xr3.y = x4_pi.y - x4_pj.y;
 	xr3.z = x4_pi.z - x4_pj.z;
@@ -218,11 +222,11 @@ __device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj, float4 a4_pi, float 
 /*
  * calculate ppInteraction for a tile in the n x n acceleration matrix
  */
-__device__ float4 tile_calculation(float4 myPos, float4 accel, float hl){
+__device__ float4 tile_calculation(float4 myPos, float4 accel){
 	extern __shared__ float4 shPos[];
 	for( int i = 0; i < blockDim.x; ++i){
 		//shPos[i] is accesed by all threads at the same time, but because it is in shared memory, broadcast is used
-		accel = ppInteraction(myPos, shPos[i], accel, hl);
+		accel = ppInteraction(myPos, shPos[i], accel);
 	}
 	return accel;
 }
@@ -233,7 +237,7 @@ __device__ float4 tile_calculation(float4 myPos, float4 accel, float hl){
  * this kernel is executed in parallel so many threads are running this at the same time
  * the thread id that is calculated determines which particle is updated
  */
-__global__ void calculate_forces_nbody(float4 *d_x4, float4 *d_a4, float hl, int n){
+__global__ void calculate_forces_nbody(float4 *d_x4, float4 *d_a4, int n){
 	//compute global thread id	
 	int gtid = blockIdx.x * blockDim.x + threadIdx.x; 
 	//reserve some space in shared memory to store information that must be accessed by all threads at the same time
@@ -256,7 +260,7 @@ __global__ void calculate_forces_nbody(float4 *d_x4, float4 *d_a4, float hl, int
 		//synchronize to make sure that we're al at the same point of execution, needed for memory broadcast
 		__syncthreads();
 		//if responsible for a real particle calculate acceleration due to the particles in the tile
-		if(gtid < n) acc = tile_calculation(myPos, acc, hl);
+		if(gtid < n) acc = tile_calculation(myPos, acc);
 		//sync again
 		__syncthreads();
 	}

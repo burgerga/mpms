@@ -128,13 +128,55 @@ void ParticleSystem::_finalize() {
 	freeDeviceArray(ps_dCellEnd);
 }
 
+//TODO see if deltaTime can be a parameter
+void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, float deltaTime) {
+	assert(ps_bInitialized);
+	switch(mode) {
+		case NBODY:
+		{
+			printf("Running MD simulation using nbody approach...\n");
+			break;
+		}
+		case CELLLIST:
+		{
+			printf("Starting MD simulation using celllist approach...\n");
+			break;
+		}
+	}
+	for(uint i = 1; i < iterations+1; ++i) {
+		if(i%(iterations/10) == 0) printf("%i/%i\n",i,iterations);
+		MDstep(mode, deltaTime);
+	}
+}
+
+void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
+	assert(ps_bInitialized);
+
+	//integrate1
+	integrateSystem1( ps_dPos, ps_dVel, ps_dAcc, deltaTime, ps_numParticles );
+
+	//compute acceleration
+	switch(mode) {
+		case NBODY:
+		{
+			accelerateNBody(ps_dPos, ps_dAcc, ps_numParticles);
+			break;
+		}
+		case CELLLIST:
+		{
+			printf("Celllists not yet supported\n");
+			exit(EXIT_FAILURE);
+		}
+	}
+
+	//integrate2
+	integrateSystem2( ps_dVel, ps_dAcc, deltaTime, ps_numParticles );
+}
+
+
 void ParticleSystem::update(float deltaTime) {
 	assert(ps_bInitialized);
 
-	//TODO I think not neccesary
-	setParameters(&ps_params);
-
-	//TODO integrate1
 
 	//TODO check
 	calcHash(
