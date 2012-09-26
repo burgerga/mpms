@@ -69,14 +69,15 @@ GCC             ?= g++
 #EXTRA_NVCCFLAGS ?= --ptxas-options=-v
 EXTRA_NVCCFLAGS ?= 
 EXTRA_LDFLAGS   ?=
-EXTRA_CCFLAGS   ?=
+EXTRA_CCFLAGS   ?= -O3
 
 # CUDA code generation flags
 GENCODE_SM10    := -gencode arch=compute_10,code=sm_10
 GENCODE_SM13    := -gencode arch=compute_13,code=sm_13
 GENCODE_SM20    := -gencode arch=compute_20,code=sm_20
 GENCODE_SM30    := -gencode arch=compute_30,code=sm_30 -gencode arch=compute_35,code=sm_35
-GENCODE_FLAGS   := $(GENCODE_SM10) $(GENCODE_SM20) $(GENCODE_SM30)
+#GENCODE_FLAGS   := $(GENCODE_SM10) $(GENCODE_SM20) $(GENCODE_SM30)
+GENCODE_FLAGS   := $(GENCODE_SM20)
 
 # OS-specific build flags
 ifneq ($(DARWIN),) 
@@ -121,7 +122,9 @@ endif
 # Common includes and paths for CUDA
 #INCLUDES      := -I$(CUDA_INC_PATH)  -I. -I.. -I../../common/inc -I../../../shared/inc
 INCLUDES      := -I$(CUDA_INC_PATH) 
-LDFLAGS       += $(LIBPATH_OPENGL)
+#LDFLAGS       += $(LIBPATH_OPENGL)
+LDFLAGS       += -lboost_filesystem -lboost_system
+
 
 # Target rules
 all: build tags
@@ -146,8 +149,6 @@ particleSystem.o: particleSystem.cpp
 #particles: particles.o particleSystem_cu.o particleSystem.o render_particles.o shaders.o
 particles: particles.o particleSystem_cu.o particleSystem.o
 	$(GCC) $(CCFLAGS) -o $@ $+ $(LDFLAGS) $(EXTRA_LDFLAGS)
-	#mkdir -p ../../bin/$(OSLOWER)/$(TARGET)
-	#cp $@ ../../bin/$(OSLOWER)/$(TARGET)
 
 run: build
 	./particles

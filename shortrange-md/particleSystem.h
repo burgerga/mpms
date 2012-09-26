@@ -7,12 +7,13 @@
 #define __PARTICLESYSTEM_H__
 
 #include <vector_functions.h>
+#include <string>
 
 #include "particles_kernel.cuh"
 
 class ParticleSystem {
 public:
-	ParticleSystem(uint numParticles, uint3 gridSize);
+	ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize, float temperature, std::string outdir);
 	~ParticleSystem();
 
 	enum ParticleConfig {
@@ -42,27 +43,24 @@ public:
 	void setArray(ParticleArray array, const float *data, int start, int count);
 	
 	int getNumParticles() const {
-		return ps_numParticles;
+		return m_numParticles;
 	}
 	
 	void dumpGrid();
 	void dumpParticles(uint start, uint count);
+	void writeForGL();
 	
-	void setIterations(uint i) {
-		ps_solverIterations = i;
-	}
-
 	uint3 getGridSize() {
-		return ps_params.gridSize;
+		return m_params.gridSize;
 	}
 	
 	//not sure
 	float3 getWorldOrigin() {
-		return ps_params.worldOrigin;
+		return m_params.worldOrigin;
 	}
 	
 	float3 getCellSize() {
-		return ps_params.cellSize;
+		return m_params.cellSize;
 	}
 	
 protected: //methods
@@ -75,42 +73,43 @@ protected: //methods
 
 protected: //data
 	
-	bool ps_bInitialized;
-	uint ps_numParticles;
+	bool m_bInitialized;
+	uint m_numParticles;
 
 	//CPU Data
-	float *ps_hPos;
-	float *ps_hVel;
-	float *ps_hAcc;
+	float *m_hPos;
+	float *m_hVel;
+	float *m_hAcc;
 	
 	//not sure
-	uint *ps_hParticleHash;
-	uint *ps_hCellStart;
-	uint *ps_hCellEnd;
+	uint *m_hParticleHash;
+	uint *m_hCellStart;
+	uint *m_hCellEnd;
 
 	//GPU data
-	float *ps_dPos;
-	float *ps_dVel;
-	float *ps_dAcc;
+	float *m_dPos;
+	float *m_dVel;
+	float *m_dAcc;
 
-	float *ps_dSortedPos;
-	float *ps_dSortedVel;
-	float *ps_dSortedAcc;
+	float *m_dSortedPos;
+	float *m_dSortedVel;
+	float *m_dSortedAcc;
 
 	//grid data for sorting method
-	uint *ps_dGridParticleHash;
-	uint *ps_dGridParticleIndex;
-	uint *ps_dCellStart;
-	uint *ps_dCellEnd;
+	uint *m_dGridParticleHash;
+	uint *m_dGridParticleIndex;
+	uint *m_dCellStart;
+	uint *m_dCellEnd;
 
-	uint ps_gridSortBits;
+	uint m_gridSortBits;
 
 	//params
-	SimParams ps_params;
-	uint3 ps_gridSize;
-	uint ps_numGridCells;
-
-	uint ps_solverIterations;
+	SimParams m_params;
+	uint3 m_gridSize;
+	float3 m_boxSize;
+	uint m_numGridCells;
+	float m_temperature;
+	std::string m_outdir;
 };
 
 #endif // __PARTICLESYSTEM_H__

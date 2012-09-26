@@ -22,11 +22,9 @@ __constant__ SimParams params;
  */
 struct integrate1_functor{
 	float _dt;
-	float3 _box;
+	float3 _boxSize;
 	//constructor
-	__host__ __device__ integrate1_functor(float dt) : _dt(dt) {
-		_box = params.box;
-	}
+	__host__ __device__ integrate1_functor(float dt, float3 boxSize) : _dt(dt), _boxSize(boxSize) {}
 	//the actual function
 	//the function is templated to allow for any tuple
 	template <typename tuple> __host__ __device__ void operator()(tuple t){
@@ -44,12 +42,12 @@ struct integrate1_functor{
 		//first velocity verlet integration step:  x = x + v*dt + 0.5*a*dt^2
 		x3 += v3 * _dt + 0.5f * a3 * _dt * _dt;
 		//apply periodic boundary conditions
-		if(x3.x < 0.0f)		x3.x += _box.x;
-		if(x3.x > _box.x)	x3.x -= _box.x;
-		if(x3.y < 0.0f)		x3.y += _box.y;
-		if(x3.y > _box.y)	x3.y -= _box.y;
-		if(x3.z < 0.0f)		x3.z += _box.z;
-		if(x3.z > _box.z)	x3.z -= _box.z;
+		if(x3.x < 0.0f)		x3.x += _boxSize.x;
+		if(x3.x > _boxSize.x)	x3.x -= _boxSize.x;
+		if(x3.y < 0.0f)		x3.y += _boxSize.y;
+		if(x3.y > _boxSize.y)	x3.y -= _boxSize.y;
+		if(x3.z < 0.0f)		x3.z += _boxSize.z;
+		if(x3.z > _boxSize.z)	x3.z -= _boxSize.z;
 		//update velocity:  v = v + 0.5*a*dt
 		v3 += 0.5f * a3 * _dt;
 		
@@ -75,7 +73,6 @@ struct integrate2_functor{
 		float3 a3 = make_float3(a4.x, a4.y, a4.z);
 		// v += 0.5*a*dt
 		v3 += 0.5f * a3 * _dt;
-		
 		//store results
 		thrust::get<0>(t) = make_float4( v3, dot(v3,v3));	
 	}
@@ -200,7 +197,7 @@ void reorderDataAndFindCellStartD(uint   *cellStart,        // output: cell star
 __device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj, float4 a4_pi){
 	float3 xr3;
 	//TODO assumes cubic box
-	float hl = params.box.x/ 2.0f;
+	float hl = params.boxSize.x/ 2.0f;
 	xr3.x = x4_pi.x - x4_pj.x;
 	xr3.y = x4_pi.y - x4_pj.y;
 	xr3.z = x4_pi.z - x4_pj.z;

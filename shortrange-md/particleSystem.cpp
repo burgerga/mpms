@@ -9,6 +9,9 @@
 #include "../cuda_helper/cutil_math.h"
 //#include "../cuda_helper/cuda_util.cuh"
 
+#include <fstream> 			//for ofstream
+#include <boost/format.hpp>		//format io
+
 //TODO look for alternatives
 #include <assert.h>
 #include <math.h>
@@ -16,121 +19,134 @@
 #include <cstdio>
 #include <cstdlib>
 #include <algorithm>
-#include <string.h>
+#include <string>
+
+#include <boost/filesystem.hpp> 	//for editing files and directories
 
 #ifndef PI_F
 #define PI_F 3.141592654f
 #endif
 
-ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize) :
-	ps_bInitialized(false),
-	ps_numParticles(numParticles),
+using namespace std;
+namespace bf = boost::filesystem;
+
+ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize, float temperature, string outdir) :
+	m_bInitialized(false),
+	m_numParticles(numParticles),
 	//TODO look if host memory is necessary
-	ps_dPos(0),
-	ps_dVel(0),
-	ps_dAcc(0),
-	ps_hPos(0),
-	ps_hVel(0),
-	ps_hAcc(0),
-	ps_gridSize(gridSize),
-	ps_solverIterations(1)
+	m_dPos(NULL),
+	m_dVel(NULL),
+	m_dAcc(NULL),
+	m_hPos(NULL),
+	m_hVel(NULL),
+	m_hAcc(NULL),
+	m_gridSize(gridSize),
+	m_boxSize(boxSize),
+	m_temperature(temperature),
+	m_outdir(outdir)
 {
-	ps_numGridCells = ps_gridSize.x * ps_gridSize.y * ps_gridSize.z;	
+	//create output directory if it doesn't exist
+	if(!bf::is_directory( m_outdir ))
+		bf::create_directory( m_outdir );
+
+	m_numGridCells = m_gridSize.x * m_gridSize.y * m_gridSize.z;	
 	//float3 worldSize = make_float3(2.0f, 2.0f, 2.0f);
 
 	//TODO
-	ps_gridSortBits = 18; //increase for larger grids
+	m_gridSortBits = 18; //increase for larger grids
 	
 	//set simulation parameters
-	ps_params.gridSize = ps_gridSize;
-	ps_params.numCells = ps_numGridCells;
-	ps_params.numBodies = ps_numParticles;
+	m_params.gridSize = m_gridSize;
+	m_params.numCells = m_numGridCells;
+	m_params.numBodies = m_numParticles;
+	m_params.boxSize = m_boxSize;
+	m_params.temperature = m_temperature;
 	
 	//colliderstuff?
 	
-	ps_params.worldOrigin = make_float3(-1.0f);
+	m_params.worldOrigin = make_float3(-1.0f);
 	//TODO set cellSize
 	float cellSize = 1.0f;
-	ps_params.cellSize = make_float3(cellSize);
+	m_params.cellSize = make_float3(cellSize);
 
 	_initialize(numParticles);
 }
 
 ParticleSystem::~ParticleSystem() {
 	_finalize();
-	ps_numParticles = 0;
+	m_numParticles = 0;
 }
 
 void ParticleSystem::_initialize(uint numParticles) {
-	assert(!ps_bInitialized);
+	assert(!m_bInitialized);
 
 	//TODO seed random number generator
 	srand(1973);
 
-	ps_numParticles = numParticles;
-	unsigned int memSize = sizeof(float)*4*ps_numParticles;
+	m_numParticles = numParticles;
+	unsigned int memSize = sizeof(float)*4*m_numParticles;
 
 	//allocate host storage
 	//TODO check if needed
-	ps_hPos = new float[ps_numParticles*4];
-	ps_hVel = new float[ps_numParticles*4];
-	ps_hAcc = new float[ps_numParticles*4];
-	memset(ps_hPos, 0, memSize);
-	memset(ps_hVel, 0, memSize);
-	memset(ps_hAcc, 0, memSize);
+	m_hPos = new float[m_numParticles*4];
+	m_hVel = new float[m_numParticles*4];
+	m_hAcc = new float[m_numParticles*4];
+	memset(m_hPos, 0, memSize);
+	memset(m_hVel, 0, memSize);
+	memset(m_hAcc, 0, memSize);
 	
-	ps_hCellStart = new uint[ps_numGridCells];
-	memset(ps_hCellStart, 0, ps_numGridCells*sizeof(uint));
+	m_hCellStart = new uint[m_numGridCells];
+	memset(m_hCellStart, 0, m_numGridCells*sizeof(uint));
 
-	ps_hCellEnd = new uint[ps_numGridCells];
-	memset(ps_hCellEnd, 0, ps_numGridCells*sizeof(uint));
+	m_hCellEnd = new uint[m_numGridCells];
+	memset(m_hCellEnd, 0, m_numGridCells*sizeof(uint));
 	
 	//allocate GPU data
-	allocateDeviceArray((void **)&ps_dPos, memSize);
-	allocateDeviceArray((void **)&ps_dVel, memSize);
-	allocateDeviceArray((void **)&ps_dAcc, memSize);
+	allocateDeviceArray((void **)&m_dPos, memSize);
+	allocateDeviceArray((void **)&m_dVel, memSize);
+	allocateDeviceArray((void **)&m_dAcc, memSize);
 
-	allocateDeviceArray((void **)&ps_dSortedPos, memSize);
-	allocateDeviceArray((void **)&ps_dSortedVel, memSize);
-	allocateDeviceArray((void **)&ps_dSortedAcc, memSize);
+	allocateDeviceArray((void **)&m_dSortedPos, memSize);
+	allocateDeviceArray((void **)&m_dSortedVel, memSize);
+	allocateDeviceArray((void **)&m_dSortedAcc, memSize);
 
-	allocateDeviceArray((void **)&ps_dGridParticleHash, ps_numParticles*sizeof(uint));
-	allocateDeviceArray((void **)&ps_dGridParticleIndex, ps_numParticles*sizeof(uint));
+	allocateDeviceArray((void **)&m_dGridParticleHash, m_numParticles*sizeof(uint));
+	allocateDeviceArray((void **)&m_dGridParticleIndex, m_numParticles*sizeof(uint));
 
-	allocateDeviceArray((void **)&ps_dCellStart, ps_numGridCells*sizeof(uint));
-	allocateDeviceArray((void **)&ps_dCellEnd, ps_numGridCells*sizeof(uint));
+	allocateDeviceArray((void **)&m_dCellStart, m_numGridCells*sizeof(uint));
+	allocateDeviceArray((void **)&m_dCellEnd, m_numGridCells*sizeof(uint));
 
-	setParameters(&ps_params);
+	setParameters(&m_params);
 
-	ps_bInitialized = true;
+	m_bInitialized = true;
 }
 
 void ParticleSystem::_finalize() {
-	assert(ps_bInitialized);
+	assert(m_bInitialized);
 	
-	delete [] ps_hPos;
-	delete [] ps_hVel;
-	delete [] ps_hAcc;
-	delete [] ps_hCellStart;
-	delete [] ps_hCellEnd;
+	delete [] m_hPos;
+	delete [] m_hVel;
+	delete [] m_hAcc;
+	delete [] m_hCellStart;
+	delete [] m_hCellEnd;
 
 	
-	freeDeviceArray(ps_dPos);	
-	freeDeviceArray(ps_dVel);	
-	freeDeviceArray(ps_dAcc);	
-	freeDeviceArray(ps_dSortedPos);	
-	freeDeviceArray(ps_dSortedVel);	
-	freeDeviceArray(ps_dSortedAcc);	
+	freeDeviceArray(m_dPos);	
+	freeDeviceArray(m_dVel);	
+	freeDeviceArray(m_dAcc);	
+	freeDeviceArray(m_dSortedPos);	
+	freeDeviceArray(m_dSortedVel);	
+	freeDeviceArray(m_dSortedAcc);	
 
-	freeDeviceArray(ps_dGridParticleHash);
-	freeDeviceArray(ps_dGridParticleIndex);
-	freeDeviceArray(ps_dCellStart);
-	freeDeviceArray(ps_dCellEnd);
+	freeDeviceArray(m_dGridParticleHash);
+	freeDeviceArray(m_dGridParticleIndex);
+	freeDeviceArray(m_dCellStart);
+	freeDeviceArray(m_dCellEnd);
 }
 
 //TODO see if deltaTime can be a parameter
 void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, float deltaTime) {
-	assert(ps_bInitialized);
+	assert(m_bInitialized);
 	switch(mode) {
 		case NBODY:
 		{
@@ -143,23 +159,26 @@ void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, flo
 			break;
 		}
 	}
+	//TODO make logic for output
+	writeForGL();
 	for(uint i = 1; i < iterations+1; ++i) {
-		if(i%(iterations/10) == 0) printf("%i/%i\n",i,iterations);
+		if(iterations<10 || i%(iterations/10) == 0) printf("%i/%i\n",i,iterations);
 		MDstep(mode, deltaTime);
+		writeForGL();
 	}
 }
 
 void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
-	assert(ps_bInitialized);
+	assert(m_bInitialized);
 
 	//integrate1
-	integrateSystem1( ps_dPos, ps_dVel, ps_dAcc, deltaTime, ps_numParticles );
+	integrateSystem1( m_dPos, m_dVel, m_dAcc, deltaTime, m_boxSize, m_numParticles );
 
 	//compute acceleration
 	switch(mode) {
 		case NBODY:
 		{
-			accelerateNBody(ps_dPos, ps_dAcc, ps_numParticles);
+			accelerateNBody(m_dPos, m_dAcc, m_numParticles);
 			break;
 		}
 		case CELLLIST:
@@ -170,39 +189,39 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 	}
 
 	//integrate2
-	integrateSystem2( ps_dVel, ps_dAcc, deltaTime, ps_numParticles );
+	integrateSystem2( m_dVel, m_dAcc, deltaTime, m_numParticles );
 }
 
 
 void ParticleSystem::update(float deltaTime) {
-	assert(ps_bInitialized);
+	assert(m_bInitialized);
 
 
 	//TODO check
 	calcHash(
-		ps_dGridParticleHash,
-		ps_dGridParticleIndex,
-		ps_dPos,
-		ps_numParticles);
+		m_dGridParticleHash,
+		m_dGridParticleIndex,
+		m_dPos,
+		m_numParticles);
 
 	//sort particles based on hash
-	sortParticles(ps_dGridParticleHash, ps_dGridParticleIndex, ps_numParticles);
+	sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
 
 	//reorder particle arrays into sorted order and 
 	//find start and end of each cell
 	reorderDataAndFindCellStart(
-		ps_dCellStart,
-		ps_dCellEnd,
-		ps_dSortedPos,
-		ps_dSortedVel,
-		ps_dSortedAcc,
-		ps_dGridParticleHash,
-		ps_dGridParticleIndex,
-		ps_dPos,
-		ps_dVel,
-		ps_dAcc,
-		ps_numParticles,
-		ps_numGridCells);
+		m_dCellStart,
+		m_dCellEnd,
+		m_dSortedPos,
+		m_dSortedVel,
+		m_dSortedAcc,
+		m_dGridParticleHash,
+		m_dGridParticleIndex,
+		m_dPos,
+		m_dVel,
+		m_dAcc,
+		m_numParticles,
+		m_numGridCells);
 
 	//TODO calculate forces
 
@@ -212,13 +231,13 @@ void ParticleSystem::update(float deltaTime) {
 
 void ParticleSystem::dumpGrid() {
 	//dump grid information
-	copyArrayFromDevice(ps_hCellStart, ps_dCellStart, ps_numGridCells*sizeof(uint));
-	copyArrayFromDevice(ps_hCellEnd, ps_dCellEnd, ps_numGridCells*sizeof(uint));
+	copyArrayFromDevice(m_hCellStart, m_dCellStart, m_numGridCells*sizeof(uint));
+	copyArrayFromDevice(m_hCellEnd, m_dCellEnd, m_numGridCells*sizeof(uint));
 	uint maxCellSize = 0;
 
-	for( uint i = 0; i < ps_numGridCells; ++i) {
-		if (ps_hCellStart[i] != 0xffffffff) {
-			uint cellSize = ps_hCellEnd[i] - ps_hCellStart[i];
+	for( uint i = 0; i < m_numGridCells; ++i) {
+		if (m_hCellStart[i] != 0xffffffff) {
+			uint cellSize = m_hCellEnd[i] - m_hCellStart[i];
 			//printf("cell: %d, %d particles\n", i, cellSize);
 			if(cellSize > maxCellSize) maxCellSize = cellSize;
 		}
@@ -229,20 +248,47 @@ void ParticleSystem::dumpGrid() {
 
 void ParticleSystem::dumpParticles(uint start, uint count) {
 	//debug
-	copyArrayFromDevice(ps_hPos, ps_dPos, count*4*sizeof(float));
-	copyArrayFromDevice(ps_hVel, ps_dVel, count*4*sizeof(float));
-	copyArrayFromDevice(ps_hAcc, ps_dAcc, count*4*sizeof(float));
+	copyArrayFromDevice(m_hPos, m_dPos, count*4*sizeof(float));
+	copyArrayFromDevice(m_hVel, m_dVel, count*4*sizeof(float));
+	copyArrayFromDevice(m_hAcc, m_dAcc, count*4*sizeof(float));
 	
 	for( uint i = start; i < start+count; ++i) {
 		//printf("%d: ", i);
-		printf("pos: (%.4f, %.4f, %.4f, %.4f)\n", ps_hPos[i*4+0], ps_hPos[i*4+1], ps_hPos[i*4+2], ps_hPos[i*4+3]);
-		printf("vel: (%.4f, %.4f, %.4f, %.4f)\n", ps_hVel[i*4+0], ps_hVel[i*4+1], ps_hVel[i*4+2], ps_hVel[i*4+3]);
-		printf("acc: (%.4f, %.4f, %.4f, %.4f)\n", ps_hAcc[i*4+0], ps_hAcc[i*4+1], ps_hAcc[i*4+2], ps_hAcc[i*4+3]);
+		uint ii = 4*i;
+		printf("pos: (%.4f, %.4f, %.4f, %.4f)\n", m_hPos[ii+0], m_hPos[ii+1], m_hPos[ii+2], m_hPos[ii+3]);
+		printf("vel: (%.4f, %.4f, %.4f, %.4f)\n", m_hVel[ii+0], m_hVel[ii+1], m_hVel[ii+2], m_hVel[ii+3]);
+		printf("acc: (%.4f, %.4f, %.4f, %.4f)\n", m_hAcc[ii+0], m_hAcc[ii+1], m_hAcc[ii+2], m_hAcc[ii+3]);
 	}
 }
 
+void ParticleSystem::writeForGL() {
+	copyArrayFromDevice(m_hPos, m_dPos, m_numParticles*4*sizeof(float));
+	static bool first = true;
+	string ofname;
+	ofname = str(boost::format("%s/config_frank.sph") % m_outdir);
+	ofstream os;
+	if(first) {
+		//if first output overwrite any existant file
+		os.open(ofname.c_str(),ios::trunc);
+		first = false;
+	} else {
+		//else append
+		os.open(ofname.c_str(),ios::app);
+	}
+	if(os.is_open()){
+		os << "&" << m_numParticles << "\n";
+		os << m_boxSize.x << " " << m_boxSize.y << " "  << m_boxSize.z << "\n";
+		for( uint i = 0; i < m_numParticles; ++i){
+			uint ii = 4*i;
+			os << "a" << " " << m_hPos[ii+0] << " " << m_hPos[ii+1] << " " << m_hPos[ii+2] << " " << 0.5 << "\n" ;
+		}
+		os.close();
+	} else
+		cerr << "error: could not open file " << ofname << endl ;
+}
+
 float *ParticleSystem::getArray(ParticleArray array) {
-	assert(ps_bInitialized);
+	assert(m_bInitialized);
 
 	float *hdata = 0;
 	float *ddata = 0;
@@ -250,36 +296,36 @@ float *ParticleSystem::getArray(ParticleArray array) {
 	switch(array) {
 		default:
 		case POSITION:
-			hdata = ps_hPos;
-			ddata = ps_dPos;
+			hdata = m_hPos;
+			ddata = m_dPos;
 			break;
 		case VELOCITY:
-			hdata = ps_hVel;
-			ddata = ps_dVel;
+			hdata = m_hVel;
+			ddata = m_dVel;
 			break;
 		case ACCELERATION:
-			hdata = ps_hAcc;
-			ddata = ps_dAcc;
+			hdata = m_hAcc;
+			ddata = m_dAcc;
 			break;
 	}
 
-	copyArrayFromDevice(hdata, ddata, ps_numParticles*4*sizeof(float));
+	copyArrayFromDevice(hdata, ddata, m_numParticles*4*sizeof(float));
 	return hdata;
 }
 
 void ParticleSystem::setArray(ParticleArray array, const float *data, int start, int count) {
-	assert(ps_bInitialized);
+	assert(m_bInitialized);
 
 	switch(array) {
 		default:
 		case POSITION:
-			copyArrayToDevice(ps_dPos, data, start*4*sizeof(float), count*4*sizeof(float));
+			copyArrayToDevice(m_dPos, data, start*4*sizeof(float), count*4*sizeof(float));
 			break;
 		case VELOCITY:
-			copyArrayToDevice(ps_dVel, data, start*4*sizeof(float), count*4*sizeof(float));
+			copyArrayToDevice(m_dVel, data, start*4*sizeof(float), count*4*sizeof(float));
 			break;
 		case ACCELERATION:
-			copyArrayToDevice(ps_dAcc, data, start*4*sizeof(float), count*4*sizeof(float));
+			copyArrayToDevice(m_dAcc, data, start*4*sizeof(float), count*4*sizeof(float));
 			break;
 	}
 }
@@ -294,20 +340,20 @@ void ParticleSystem::initGrid(uint *size, float spacing, uint numParticles) {
 
 	for(uint z = 0; z<size[2]; ++z) {
 		for(uint y = 0; y<size[1]; ++y) {
-			for(uint x = 0; x<size[1]; ++x) {
+			for(uint x = 0; x<size[0]; ++x) {
 				uint i = (z*size[1]*size[0]) + (y*size[0]) + x;
 				if(i < numParticles) {
 					//TODO see proper spacings
-					ps_hPos[i*4+0] = spacing * x;	
-					ps_hPos[i*4+1] = spacing * y;	
-					ps_hPos[i*4+2] = spacing * z;	
-					ps_hPos[i*4+3] = 1.0f; //TODO is radius!
+					m_hPos[i*4+0] = spacing * x;	
+					m_hPos[i*4+1] = spacing * y;	
+					m_hPos[i*4+2] = spacing * z;	
+					m_hPos[i*4+3] = 1.0f; //TODO is radius!
 
 					//TODO use gausssian
-					ps_hVel[i*4+0] = 0.0f;	
-					ps_hVel[i*4+1] = 0.0f;	
-					ps_hVel[i*4+2] = 0.0f;	
-					ps_hVel[i*4+3] = 0.0f;	
+					m_hVel[i*4+0] = 0.0f;	
+					m_hVel[i*4+1] = 0.0f;	
+					m_hVel[i*4+2] = 0.0f;	
+					m_hVel[i*4+3] = 0.0f;	
 				}
 			}
 		}
@@ -319,29 +365,28 @@ void ParticleSystem::resetPos(ParticleConfig config) {
 		default:
 		case CONFIG_GRID:
 		{
-			//TODO determine grid size
-			uint s = (int) ceilf(powf((float) ps_numParticles, 1.0f/ 3.0f));
-			//TODO square grid?
+			//determine lattice size
+			uint s = (uint) ceilf(powf((float) m_numParticles, 1.0f/ 3.0f));
 			uint gridSize[3];
 			gridSize[0] = gridSize[1] = gridSize[2] = s;
 			//TODO determine spacing
-			float spacing = 1.0f;
-			initGrid(gridSize, spacing, ps_numParticles);
+			float spacing = m_boxSize.x/gridSize[0];
+			initGrid(gridSize, spacing, m_numParticles);
 			break;
 		}
 		case CONFIG_RANDOM:
 		{
 			int p = 0;
-			for(uint i = 0; i < ps_numParticles; ++i) {
-				ps_hPos[p++] = frand();
-				ps_hPos[p++] = frand();
-				ps_hPos[p++] = frand();
-				ps_hPos[p++] = 1.0f; //radius
+			for(uint i = 0; i < m_numParticles; ++i) {
+				m_hPos[p++] = frand();
+				m_hPos[p++] = frand();
+				m_hPos[p++] = frand();
+				m_hPos[p++] = 1.0f; //radius
 			}
 			break;
 		}
 	}
-	setArray(POSITION, ps_hPos, 0, ps_numParticles);
+	setArray(POSITION, m_hPos, 0, m_numParticles);
 	resetVel();
 	
 }
@@ -351,45 +396,45 @@ void ParticleSystem::resetVel() {
 	float kinEnergy;
 	int p = 0;
 	float sumVel[3] = {0.0f, 0.0f, 0.0f};
-	for(uint i = 0; i < ps_numParticles; ++i) {	
+	for(uint i = 0; i < m_numParticles; ++i) {	
 		//TODO change to gaussian
-		ps_hVel[p] = frand();
-		sumVel[0] += ps_hVel[p++];
-		ps_hVel[p] = frand();
-		sumVel[1] += ps_hVel[p++];
-		ps_hVel[p] = frand();
-		sumVel[2] += ps_hVel[p++];
-		ps_hVel[p++] = 1.0f;
+		m_hVel[p] = frand();
+		sumVel[0] += m_hVel[p++];
+		m_hVel[p] = frand();
+		sumVel[1] += m_hVel[p++];
+		m_hVel[p] = frand();
+		sumVel[2] += m_hVel[p++];
+		m_hVel[p++] = 1.0f;
 	}
 	//calculate velocity center of mass
-	sumVel[0] /= ps_numParticles;
-	sumVel[1] /= ps_numParticles;
-	sumVel[2] /= ps_numParticles;
+	sumVel[0] /= m_numParticles;
+	sumVel[1] /= m_numParticles;
+	sumVel[2] /= m_numParticles;
 
 	//set velocity center of mass to zero and compute kinetic energy
 	kinEnergy = 0.0f;
-	for( uint i = 0; i < ps_numParticles; ++i) {
+	for( uint i = 0; i < m_numParticles; ++i) {
 		uint ii = 4*i;
-		ps_hVel[ii+0] -= sumVel[0];
-		ps_hVel[ii+1] -= sumVel[1];
-		ps_hVel[ii+2] -= sumVel[2];
-		kinEnergy += ps_hVel[ii]*ps_hVel[ii]+ps_hVel[ii+1]*ps_hVel[ii+1]+ps_hVel[ii+2]*ps_hVel[ii+2];
+		m_hVel[ii+0] -= sumVel[0];
+		m_hVel[ii+1] -= sumVel[1];
+		m_hVel[ii+2] -= sumVel[2];
+		kinEnergy += m_hVel[ii]*m_hVel[ii]+m_hVel[ii+1]*m_hVel[ii+1]+m_hVel[ii+2]*m_hVel[ii+2];
 	}
 	kinEnergy /= 2.0f;
 	//compute instanteneous temperature
-	float instaTemp = kinEnergy/ps_numParticles * 2.0f / 3.0f;
+	float instaTemp = kinEnergy/m_numParticles * 2.0f / 3.0f;
 	//compute scalefactor needed to get the desired temperature
-	float scaleFactor = sqrtf(ps_params.temperature/instaTemp);
+	float scaleFactor = sqrtf(m_temperature/instaTemp);
 	kinEnergy = 0.0f;
-	for( uint i = 0; i < ps_numParticles; ++i) {
+	for( uint i = 0; i < m_numParticles; ++i) {
 		uint ii = 4*i;
-		ps_hVel[ii+0] *= scaleFactor;
-		ps_hVel[ii+1] *= scaleFactor;
-		ps_hVel[ii+2] *= scaleFactor;
+		m_hVel[ii+0] *= scaleFactor;
+		m_hVel[ii+1] *= scaleFactor;
+		m_hVel[ii+2] *= scaleFactor;
 		//TODO this can be done more efficiently I think
-		kinEnergy += ps_hVel[ii]*ps_hVel[ii]+ps_hVel[ii+1]*ps_hVel[ii+1]+ps_hVel[ii+2]*ps_hVel[ii+2];
+		kinEnergy += m_hVel[ii]*m_hVel[ii]+m_hVel[ii+1]*m_hVel[ii+1]+m_hVel[ii+2]*m_hVel[ii+2];
 	}
-	setArray( VELOCITY, ps_hVel, 0, ps_numParticles);
+	setArray( VELOCITY, m_hVel, 0, m_numParticles);
 }
 
 

@@ -28,6 +28,7 @@ extern "C"
                          float *vel,
                          float *acc,
                          float deltaTime,
+			float3 boxSize,
                          uint numParticles);
 
 	void accelerateNBody(float *pos, float *acc, uint numParticles);
