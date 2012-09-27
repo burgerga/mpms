@@ -193,12 +193,13 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 			//find start and end of each cell
 			reorderDataAndFindCellStart(
 				m_dCellStart, m_dCellEnd,
+				//TODO remove uneccesary sorting
 				m_dSortedPos, m_dSortedVel,m_dSortedAcc,
 				m_dGridParticleHash, m_dGridParticleIndex,
 				m_dPos, m_dVel, m_dAcc,
 				m_numParticles, m_numGridCells);
 			
-			accelerateCelllists ();
+			accelerateCelllists (m_dAcc, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 
 		}
 	}

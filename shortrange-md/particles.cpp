@@ -70,15 +70,12 @@ int main(int argc, char **argv) {
 	printf("usable grid dim: %d\n", gridDim);
 	uint3 gridSize = make_uint3(gridDim);
 
-	return EXIT_SUCCESS;
-	
-
 	psystem = new ParticleSystem(numParticles, gridSize, boxSize, temperature, outdir);
 	psystem->resetPos(ParticleSystem::CONFIG_GRID);
 
 	//TODO start loop
 	printf("Starting simulation...\n");
-	psystem->startMDSimulation(numIterations, ParticleSystem::NBODY, deltaTime);
+	psystem->startMDSimulation(numIterations, ParticleSystem::CELLLIST, deltaTime);
 
 	//clean up
 	printf("Cleaning up...\n");

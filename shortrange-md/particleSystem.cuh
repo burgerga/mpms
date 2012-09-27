@@ -32,6 +32,7 @@ extern "C"
                          uint numParticles);
 
 	void accelerateNBody(float *pos, float *acc, uint numParticles);
+	void accelerateCelllists(float *newAcc, float *sortedPos, uint *gridParticleIndex, uint *cellStart, uint *cellEnd, uint numParticles);
 	
 
     void integrateSystem2(float *vel,

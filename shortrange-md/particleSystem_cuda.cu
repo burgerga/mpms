@@ -76,12 +76,18 @@ extern "C" {
 		uint numBlocks, numThreads;
 		computeGridSize(numParticles, 256, numBlocks, numThreads);
 		calculate_forces_nbody <<< numBlocks, numThreads, numThreads*sizeof(float4) >>>((float4 *) pos, (float4 *) acc, numParticles);
+
+		//check if kernel invocation generated an error
+		myCudaCheckError();
 	}
 	
-	void accelerateCelllists() {
+	void accelerateCelllists( float *newAcc, float *sortedPos, uint *gridParticleIndex, uint *cellStart, uint *cellEnd, uint numParticles) {
 		uint numThreads, numBlocks;
 		computeGridSize(numParticles, 256, numBlocks, numThreads);
-		calculate_forces_celllist <<< numBlocks, numThreads >>> ();
+		calculate_forces_celllist <<< numBlocks, numThreads >>> ( 	(float4 *) newAcc, (float4 *) sortedPos, 
+										gridParticleIndex, 
+										cellStart, cellEnd, 
+										numParticles);
 		//check if kernel invocation generated an error
 		myCudaCheckError();
 	}

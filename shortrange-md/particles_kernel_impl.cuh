@@ -265,6 +265,29 @@ __global__ void calculate_forces_nbody(float4 *d_x4, float4 *d_a4, int n){
 	if(gtid < n) d_a4[gtid] = acc;
 }
 
+__device__ float4 calculateForcesCell(int3 gridPos, uint index, float4 pos, float4 *oldPos, uint *cellStart, uint *cellEnd) {
+	uint gridHash = calcGridHash(gridPos);
+
+	//get start of bucket for this cell
+	uint startIndex = cellStart[gridHash];
+
+	float4 acc = make_float4(0.0f);
+	
+	if(startIndex != 0xffffffff) { //cell is not empty
+		//iterate over particles in this cell
+		//get end of bucket for this cell
+		uint endIndex = cellEnd[gridHash];
+		for( uint j = startIndex; j < endIndex; ++j){
+			if( j != index ) { //avoid self
+				float4 pos2 = oldPos[j];
+				ppInteraction(pos, pos2, acc);
+			}
+		}
+	}
+	return acc;
+}
+				
+
 __global__ void calculate_forces_celllist (	float4 *newAcc, float4 *oldPos, 
 						uint *gridParticleIndex,
 						uint *cellStart, uint *cellEnd,
@@ -274,10 +297,10 @@ __global__ void calculate_forces_celllist (	float4 *newAcc, float4 *oldPos,
 	if(index >= numParticles) return;
 
 	//read particle data from sorted arrays
-	float3 pos = make_float3(oldPos[index]);
+	float4 pos = oldPos[index];
 	float4 acc = make_float4(0.0f);
 
-	int3 gridPos = calcGridPos(pos);
+	int3 gridPos = calcGridPos(make_float3(pos));
 
 	//examine neighboring cells
 	for(int z = -1; z <= 1; ++z) {
