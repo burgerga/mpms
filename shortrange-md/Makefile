@@ -131,13 +131,13 @@ all: build tags
 
 build: particles
 
-particleSystem_cu.o: particleSystem_cuda.cu
+particleSystem_cu.o: particleSystem_cuda.cu particles_kernel_impl.cuh
 	$(NVCC) $(NVCCFLAGS) $(EXTRA_NVCCFLAGS) $(GENCODE_FLAGS) $(INCLUDES) -o $@ -c $<
 
-particles.o: particles.cpp
+particles.o: particles.cpp particleSystem.h
 	$(GCC) $(CCFLAGS) $(EXTRA_CCFLAGS) $(INCLUDES) -o $@ -c $<
 
-particleSystem.o: particleSystem.cpp
+particleSystem.o: particleSystem.cpp particleSystem.h particleSystem.cuh particles_kernel.cuh
 	$(GCC) $(CCFLAGS) $(EXTRA_CCFLAGS) $(INCLUDES) -o $@ -c $<
 
 #render_particles.o: render_particles.cpp
