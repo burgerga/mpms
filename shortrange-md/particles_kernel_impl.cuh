@@ -280,7 +280,7 @@ __device__ float4 calculateForcesCell(int3 gridPos, uint index, float4 pos, floa
 		for( uint j = startIndex; j < endIndex; ++j){
 			if( j != index ) { //avoid self
 				float4 pos2 = oldPos[j];
-				ppInteraction(pos, pos2, acc);
+				acc += ppInteraction(pos, pos2, acc);
 			}
 		}
 	}
@@ -312,7 +312,7 @@ __global__ void calculate_forces_celllist (	float4 *newAcc, float4 *oldPos,
 		}
 	}
 
-	//TODO for big particles do seperate routines here
+	//TODO for big particles do separate routines here
 
 	//write new acceleration back to original unsorted location
 	uint originalIndex = gridParticleIndex[index];
