@@ -17,7 +17,6 @@
 #define CUTOFF 2.5
 
 uint numParticles = 0;
-uint3 gridSize;
 int numIterations = 0; //run until exit
 float deltaTime;
 float density;
@@ -66,9 +65,10 @@ int main(int argc, char **argv) {
 	if(idealGridDim < gridDim) {
 		printf("system too small for celllists\n");
 	}
-	while(gridDim < idealGridDim) gridDim *= 2;
+	while(gridDim <= idealGridDim) gridDim *= 2;
 	gridDim /= 2;
 	printf("usable grid dim: %d\n", gridDim);
+	uint3 gridSize = make_uint3(gridDim);
 
 	return EXIT_SUCCESS;
 	

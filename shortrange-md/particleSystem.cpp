@@ -183,8 +183,23 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 		}
 		case CELLLIST:
 		{
-			printf("Celllists not yet supported\n");
-			exit(EXIT_FAILURE);
+			//calculate hash for all particles
+			calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
+	
+			//sort particles based on hash
+			sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
+
+			//reorder particle arrays into sorted order and 
+			//find start and end of each cell
+			reorderDataAndFindCellStart(
+				m_dCellStart, m_dCellEnd,
+				m_dSortedPos, m_dSortedVel,m_dSortedAcc,
+				m_dGridParticleHash, m_dGridParticleIndex,
+				m_dPos, m_dVel, m_dAcc,
+				m_numParticles, m_numGridCells);
+			
+			accelerateCelllists ();
+
 		}
 	}
 
