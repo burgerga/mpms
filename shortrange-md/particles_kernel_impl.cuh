@@ -264,4 +264,37 @@ __global__ void calculate_forces_nbody(float4 *d_x4, float4 *d_a4, int n){
 	//if real particle store acceleration
 	if(gtid < n) d_a4[gtid] = acc;
 }
+
+__global__ void calculate_forces_celllist (	float4 *newAcc, float4 *oldPos, 
+						uint *gridParticleIndex,
+						uint *cellStart, uint *cellEnd,
+						uint numParticles) {
+	uint index = __mul24(blockIdx.x, blockDim.x) + threadIdx.x;
+
+	if(index >= numParticles) return;
+
+	//read particle data from sorted arrays
+	float3 pos = make_float3(oldPos[index]);
+	float4 acc = make_float4(0.0f);
+
+	int3 gridPos = calcGridPos(pos);
+
+	//examine neighboring cells
+	for(int z = -1; z <= 1; ++z) {
+		for(int y = -1; y <= 1; ++y) {
+			for(int x = -1; x <= 1; ++x) {
+				int3 neighborPos = gridPos + make_int3(x,y,z);
+				acc += calculateForcesCell(neighborPos, index, pos, oldPos, cellStart, cellEnd);
+			}
+		}
+	}
+
+	//TODO for big particles do seperate routines here
+
+	//write new acceleration back to original unsorted location
+	uint originalIndex = gridParticleIndex[index];
+	//TODO split up acceleration and virial
+	newAcc[originalIndex] = acc;
+}
+
 #endif

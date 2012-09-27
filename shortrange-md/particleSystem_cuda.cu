@@ -75,8 +75,15 @@ extern "C" {
 		//TODO set 256?
 		uint numBlocks, numThreads;
 		computeGridSize(numParticles, 256, numBlocks, numThreads);
-		//TODO set box
 		calculate_forces_nbody <<< numBlocks, numThreads, numThreads*sizeof(float4) >>>((float4 *) pos, (float4 *) acc, numParticles);
+	}
+	
+	void accelerateCelllists() {
+		uint numThreads, numBlocks;
+		computeGridSize(numParticles, 256, numBlocks, numThreads);
+		calculate_forces_celllist <<< numBlocks, numThreads >>> ();
+		//check if kernel invocation generated an error
+		myCudaCheckError();
 	}
 
 	/*
