@@ -7,14 +7,14 @@
 #include "particleSystem.h"
 #include "../cuda_helper/cutil_math.h"
 
-//TODO is this needed?
-#define GRID_SIZE 64
+//TODO read in parameters
 #define NUM_PARTICLES 1024
 #define NUM_ITER 1000
 #define TIMESTEP 0.003f
 #define DENSITY 0.8f
 #define TEMP 2.0f
 #define OUTDIR "out"
+#define CUTOFF 2.5
 
 uint numParticles = 0;
 uint3 gridSize;
@@ -22,6 +22,7 @@ int numIterations = 0; //run until exit
 float deltaTime;
 float density;
 float temperature;
+float cutoff;
 std::string outdir;
 
 ParticleSystem *psystem = NULL;
@@ -41,17 +42,12 @@ int main(int argc, char **argv) {
 
 	numParticles = NUM_PARTICLES;
 	//TODO set appropiately
-	uint gridDim = GRID_SIZE;
 	numIterations = NUM_ITER;
 	deltaTime = TIMESTEP;
 	density = DENSITY;
 	temperature = TEMP;
+	cutoff = CUTOFF;
 	outdir = OUTDIR;
-
-	//TODO read parameters
-	gridSize.x = gridSize.y = gridSize.z = gridDim;
-	printf("grid: %d x %d x %d = %d cells\n", gridSize.x, gridSize.y, gridSize.z, gridSize.x*gridSize.y*gridSize.z);
-	printf("particles: %d\n", numParticles);
 
 	//setup cuda device
 	printf("Initializing CUDA...\n");
@@ -63,6 +59,20 @@ int main(int argc, char **argv) {
 	printf("Initializing particle system...\n");
 	//set boxSize
 	float3 boxSize = make_float3(powf(numParticles/density, 1.0f/3.0f));
+	//TODO cubic!
+	uint idealGridDim = (uint) boxSize.x / cutoff;
+	printf("ideal grid dim: %d\n", idealGridDim);
+	uint gridDim = 4;
+	if(idealGridDim < gridDim) {
+		printf("system too small for celllists\n");
+	}
+	while(gridDim < idealGridDim) gridDim *= 2;
+	gridDim /= 2;
+	printf("usable grid dim: %d\n", gridDim);
+
+	return EXIT_SUCCESS;
+	
+
 	psystem = new ParticleSystem(numParticles, gridSize, boxSize, temperature, outdir);
 	psystem->resetPos(ParticleSystem::CONFIG_GRID);
 
