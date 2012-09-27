@@ -147,24 +147,43 @@ void ParticleSystem::_finalize() {
 //TODO see if deltaTime can be a parameter
 void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
+	writeForGL();
 	switch(mode) {
 		case NBODY:
 		{
 			printf("Running MD simulation using nbody approach...\n");
+			accelerateNBody(m_dPos, m_dAcc, m_numParticles);
 			break;
 		}
 		case CELLLIST:
 		{
 			printf("Starting MD simulation using celllist approach...\n");
+			//calculate hash for all particles
+			calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
+	
+			//sort particles based on hash
+			sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
+
+			//reorder particle arrays into sorted order and 
+			//find start and end of each cell
+			reorderDataAndFindCellStart(
+				m_dCellStart, m_dCellEnd,
+				//TODO remove uneccesary sorting
+				m_dSortedPos, m_dSortedVel,m_dSortedAcc,
+				m_dGridParticleHash, m_dGridParticleIndex,
+				m_dPos, m_dVel, m_dAcc,
+				m_numParticles, m_numGridCells);
+			
+			accelerateCelllists (m_dAcc, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+
 			break;
 		}
 	}
 	//TODO make logic for output
-	writeForGL();
 	for(uint i = 1; i < iterations+1; ++i) {
-		if(iterations<10 || i%(iterations/10) == 0) printf("%i/%i\n",i,iterations);
 		MDstep(mode, deltaTime);
 		writeForGL();
+		if(iterations<10 || i%(iterations/10) == 0) printf("%i/%i\n",i,iterations);
 	}
 }
 
