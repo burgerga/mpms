@@ -179,7 +179,7 @@ void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, flo
 			break;
 		}
 	}
-	dumpParticles(0, m_numParticles);
+	//dumpParticles(0, m_numParticles);
 	//TODO make logic for output
 	for(uint i = 1; i < iterations+1; ++i) {
 		MDstep(mode, deltaTime);
