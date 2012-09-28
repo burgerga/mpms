@@ -194,7 +194,7 @@ void reorderDataAndFindCellStartD(uint   *cellStart,        // output: cell star
 /*
  * returns particle-particle interaction
  */
-__device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj, float4 a4_pi){
+__device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj){
 	float3 xr3;
 	//TODO assumes cubic box
 	float hl = params.boxSize.x/ 2.0f;
@@ -209,11 +209,10 @@ __device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj, float4 a4_pi){
 	if(xr3.z >   hl) xr3.z -= 2*hl;
 	float r2 = dot(xr3,xr3);
 	//checks if the particles are the same (distance == 0) or if one particle is dummy (distance == inf)
-	if(r2==0.0f || isinf(r2)) return a4_pi; 
+	if(r2==0.0f || isinf(r2)) return make_float4(0.0f); 
 	float r6i = 1/(r2*r2*r2);
 	float ff = 48*r6i*(r6i-0.5f);
-	a4_pi += make_float4(ff/r2*xr3,ff);
-	return a4_pi;
+	return make_float4(ff/r2*xr3,ff);
 }
 
 /*
@@ -223,7 +222,7 @@ __device__ float4 tile_calculation(float4 myPos, float4 accel){
 	extern __shared__ float4 shPos[];
 	for( int i = 0; i < blockDim.x; ++i){
 		//shPos[i] is accesed by all threads at the same time, but because it is in shared memory, broadcast is used
-		accel = ppInteraction(myPos, shPos[i], accel);
+		accel += ppInteraction(myPos, shPos[i]);
 	}
 	return accel;
 }
@@ -279,8 +278,10 @@ __device__ float4 calculateForcesCell(int3 gridPos, uint index, float4 pos, floa
 		uint endIndex = cellEnd[gridHash];
 		for( uint j = startIndex; j < endIndex; ++j){
 			if( j != index ) { //avoid self
+				//printf("particle %d\n", j);
 				float4 pos2 = oldPos[j];
-				acc += ppInteraction(pos, pos2, acc);
+				acc += ppInteraction(pos, pos2);
+				//printf("%f %f %f %f\n",acc.x, acc.y, acc.z, acc.w);
 			}
 		}
 	}
@@ -294,6 +295,8 @@ __global__ void calculate_forces_celllist (	float4 *newAcc, float4 *oldPos,
 						uint numParticles) {
 	uint index = __mul24(blockIdx.x, blockDim.x) + threadIdx.x;
 
+	//DEBUG
+	//if(index >= 1) return;
 	if(index >= numParticles) return;
 
 	//read particle data from sorted arrays
@@ -301,13 +304,16 @@ __global__ void calculate_forces_celllist (	float4 *newAcc, float4 *oldPos,
 	float4 acc = make_float4(0.0f);
 
 	int3 gridPos = calcGridPos(make_float3(pos));
+	//printf("gridpos %d %d %d\n", gridPos.x, gridPos.y, gridPos.z);
 
 	//examine neighboring cells
 	for(int z = -1; z <= 1; ++z) {
 		for(int y = -1; y <= 1; ++y) {
 			for(int x = -1; x <= 1; ++x) {
 				int3 neighborPos = gridPos + make_int3(x,y,z);
+				//printf("neighbor %d %d %d\n", neighborPos.x, neighborPos.y, neighborPos.z);
 				acc += calculateForcesCell(neighborPos, index, pos, oldPos, cellStart, cellEnd);
+				//printf("%f %f %f %f\n",acc.x, acc.y, acc.z, acc.w);
 			}
 		}
 	}

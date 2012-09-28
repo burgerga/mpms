@@ -9,7 +9,7 @@
 
 //TODO read in parameters
 #define NUM_PARTICLES 1024
-#define NUM_ITER 0
+#define NUM_ITER 1000
 #define TIMESTEP 0.003f
 #define DENSITY 0.8f
 #define TEMP 2.0f
@@ -75,7 +75,8 @@ int main(int argc, char **argv) {
 
 	//TODO start loop
 	printf("Starting simulation...\n");
-	psystem->startMDSimulation(numIterations, ParticleSystem::CELLLIST, deltaTime);
+	psystem->startMDSimulation(numIterations, ParticleSystem::NBODY, deltaTime);
+	//psystem->startMDSimulation(numIterations, ParticleSystem::CELLLIST, deltaTime);
 
 	//clean up
 	printf("Cleaning up...\n");
