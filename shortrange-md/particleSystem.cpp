@@ -64,9 +64,9 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 	
 	//colliderstuff?
 	
-	m_params.worldOrigin = make_float3(-1.0f);
-	//TODO set cellSize
-	float cellSize = 1.0f;
+	m_params.worldOrigin = make_float3(0.0f);
+	//TODO cubic!
+	float cellSize = m_boxSize.x / m_gridSize.x;
 	m_params.cellSize = make_float3(cellSize);
 
 	_initialize(numParticles);
@@ -179,6 +179,7 @@ void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, flo
 			break;
 		}
 	}
+	dumpParticles(0, m_numParticles);
 	//TODO make logic for output
 	for(uint i = 1; i < iterations+1; ++i) {
 		MDstep(mode, deltaTime);
@@ -273,7 +274,7 @@ void ParticleSystem::dumpGrid() {
 	for( uint i = 0; i < m_numGridCells; ++i) {
 		if (m_hCellStart[i] != 0xffffffff) {
 			uint cellSize = m_hCellEnd[i] - m_hCellStart[i];
-			//printf("cell: %d, %d particles\n", i, cellSize);
+			printf("cell: %d, %d particles\n", i, cellSize);
 			if(cellSize > maxCellSize) maxCellSize = cellSize;
 		}
 	}
@@ -379,9 +380,9 @@ void ParticleSystem::initGrid(uint *size, float spacing, uint numParticles) {
 				uint i = (z*size[1]*size[0]) + (y*size[0]) + x;
 				if(i < numParticles) {
 					//TODO see proper spacings
-					m_hPos[i*4+0] = spacing * x;	
-					m_hPos[i*4+1] = spacing * y;	
-					m_hPos[i*4+2] = spacing * z;	
+					m_hPos[i*4+0] = spacing * (x+0.5f);	
+					m_hPos[i*4+1] = spacing * (y+0.5f);	
+					m_hPos[i*4+2] = spacing * (z+0.5f);	
 					m_hPos[i*4+3] = 1.0f; //TODO is radius!
 
 					//TODO use gausssian
@@ -404,7 +405,6 @@ void ParticleSystem::resetPos(ParticleConfig config) {
 			uint s = (uint) ceilf(powf((float) m_numParticles, 1.0f/ 3.0f));
 			uint gridSize[3];
 			gridSize[0] = gridSize[1] = gridSize[2] = s;
-			//TODO determine spacing
 			float spacing = m_boxSize.x/gridSize[0];
 			initGrid(gridSize, spacing, m_numParticles);
 			break;

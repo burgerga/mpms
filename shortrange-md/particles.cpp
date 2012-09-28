@@ -9,7 +9,7 @@
 
 //TODO read in parameters
 #define NUM_PARTICLES 1024
-#define NUM_ITER 1000
+#define NUM_ITER 0
 #define TIMESTEP 0.003f
 #define DENSITY 0.8f
 #define TEMP 2.0f
