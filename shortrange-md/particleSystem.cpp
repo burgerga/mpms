@@ -33,13 +33,12 @@ namespace bf = boost::filesystem;
 ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize, float temperature, string outdir, float cutoff) :
 	m_bInitialized(false),
 	m_numParticles(numParticles),
-	//TODO look if host memory is necessary
-	m_dPos(NULL),
-	m_dVel(NULL),
-	m_dAcc(NULL),
 	m_hPos(NULL),
 	m_hVel(NULL),
 	m_hAcc(NULL),
+	m_dPos(NULL),
+	m_dVel(NULL),
+	m_dAcc(NULL),
 	m_gridSize(gridSize),
 	m_boxSize(boxSize),
 	m_temperature(temperature),
@@ -143,7 +142,7 @@ void ParticleSystem::_finalize() {
 //TODO see if deltaTime can be a parameter
 void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
-	writeForGL();
+	//writeForGL();
 	switch(mode) {
 		case NBODY:
 		{
@@ -178,7 +177,7 @@ void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, flo
 	//TODO make logic for output
 	for(uint i = 1; i < iterations+1; ++i) {
 		MDstep(mode, deltaTime);
-		writeForGL();
+		//writeForGL();
 		if(iterations<10 || i%(iterations/10) == 0) printf("%i/%i\n",i,iterations);
 	}
 }

@@ -8,7 +8,7 @@
 #include "../cuda_helper/cutil_math.h"
 
 //TODO read in parameters
-#define NUM_PARTICLES 1024
+#define NUM_PARTICLES 8096
 #define NUM_ITER 1000
 #define TIMESTEP 0.003f
 #define DENSITY 0.8f
@@ -65,7 +65,7 @@ int main(int argc, char **argv) {
 	}
 
 	//TODO cubic!
-	uint idealGridDim = (uint) boxSize.x / cutoff;
+	uint idealGridDim = (uint) (boxSize.x / cutoff);
 	printf("ideal grid dim: %d\n", idealGridDim);
 	uint gridDim = 4;
 	if(idealGridDim < gridDim) {
