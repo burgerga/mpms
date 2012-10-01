@@ -30,7 +30,7 @@
 using namespace std;
 namespace bf = boost::filesystem;
 
-ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize, float temperature, string outdir) :
+ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize, float temperature, string outdir, float cutoff) :
 	m_bInitialized(false),
 	m_numParticles(numParticles),
 	//TODO look if host memory is necessary
@@ -43,7 +43,8 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 	m_gridSize(gridSize),
 	m_boxSize(boxSize),
 	m_temperature(temperature),
-	m_outdir(outdir)
+	m_outdir(outdir),
+	m_cutoff(cutoff)
 {
 	//create output directory if it doesn't exist
 	if(!bf::is_directory( m_outdir ))
@@ -61,8 +62,7 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 	m_params.numBodies = m_numParticles;
 	m_params.boxSize = m_boxSize;
 	m_params.temperature = m_temperature;
-	
-	//colliderstuff?
+	m_params.cutoff = m_cutoff;
 	
 	m_params.worldOrigin = make_float3(0.0f);
 	//TODO cubic!
@@ -107,8 +107,6 @@ void ParticleSystem::_initialize(uint numParticles) {
 	allocateDeviceArray((void **)&m_dAcc, memSize);
 
 	allocateDeviceArray((void **)&m_dSortedPos, memSize);
-	allocateDeviceArray((void **)&m_dSortedVel, memSize);
-	allocateDeviceArray((void **)&m_dSortedAcc, memSize);
 
 	allocateDeviceArray((void **)&m_dGridParticleHash, m_numParticles*sizeof(uint));
 	allocateDeviceArray((void **)&m_dGridParticleIndex, m_numParticles*sizeof(uint));
@@ -135,8 +133,6 @@ void ParticleSystem::_finalize() {
 	freeDeviceArray(m_dVel);	
 	freeDeviceArray(m_dAcc);	
 	freeDeviceArray(m_dSortedPos);	
-	freeDeviceArray(m_dSortedVel);	
-	freeDeviceArray(m_dSortedAcc);	
 
 	freeDeviceArray(m_dGridParticleHash);
 	freeDeviceArray(m_dGridParticleIndex);
@@ -168,8 +164,7 @@ void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, flo
 			//find start and end of each cell
 			reorderDataAndFindCellStart(
 				m_dCellStart, m_dCellEnd,
-				//TODO remove uneccesary sorting
-				m_dSortedPos, m_dSortedVel,m_dSortedAcc,
+				m_dSortedPos,
 				m_dGridParticleHash, m_dGridParticleIndex,
 				m_dPos, m_dVel, m_dAcc,
 				m_numParticles, m_numGridCells);
@@ -214,7 +209,7 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 			reorderDataAndFindCellStart(
 				m_dCellStart, m_dCellEnd,
 				//TODO remove uneccesary sorting
-				m_dSortedPos, m_dSortedVel,m_dSortedAcc,
+				m_dSortedPos,
 				m_dGridParticleHash, m_dGridParticleIndex,
 				m_dPos, m_dVel, m_dAcc,
 				m_numParticles, m_numGridCells);
@@ -249,8 +244,6 @@ void ParticleSystem::update(float deltaTime) {
 		m_dCellStart,
 		m_dCellEnd,
 		m_dSortedPos,
-		m_dSortedVel,
-		m_dSortedAcc,
 		m_dGridParticleHash,
 		m_dGridParticleIndex,
 		m_dPos,

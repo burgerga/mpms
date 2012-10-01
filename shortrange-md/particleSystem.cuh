@@ -48,8 +48,6 @@ extern "C"
     void reorderDataAndFindCellStart(uint  *cellStart,
                                      uint  *cellEnd,
                                      float *sortedPos,
-                                     float *sortedVel,
-                                     float *sortedAcc,
                                      uint  *gridParticleHash,
                                      uint  *gridParticleIndex,
                                      float *oldPos,

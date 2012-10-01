@@ -149,7 +149,7 @@ extern "C" {
 
 	
 	void reorderDataAndFindCellStart(uint *cellStart, uint *cellEnd,
-					float *sortedPos, float *sortedVel, float *sortedAcc,
+					float *sortedPos,
 					uint *gridParticleHash, uint *gridParticleIndex, 
 					float *oldPos, float *oldVel, float *oldAcc,
 					 uint numParticles, uint numCells) {
@@ -162,7 +162,7 @@ extern "C" {
 		uint smemSize = sizeof(uint)*(numThreads+1);
 		reorderDataAndFindCellStartD<<< numBlocks, numThreads, smemSize>>>(
 			cellStart, cellEnd,
-			(float4 *) sortedPos, (float4 *) sortedVel, (float4 *) sortedAcc,
+			(float4 *) sortedPos,
 			gridParticleHash, gridParticleIndex,
 			(float4 *) oldPos, (float4 *) oldVel, (float4 *) oldAcc,
 			 numParticles);

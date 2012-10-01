@@ -122,8 +122,6 @@ __global__
 void reorderDataAndFindCellStartD(uint   *cellStart,        // output: cell start index
                                   uint   *cellEnd,          // output: cell end index
                                   float4 *sortedPos,        // output: sorted positions
-                                  float4 *sortedVel,        // output: sorted velocities
-                                  float4 *sortedAcc,        // output: sorted velocities
                                   uint   *gridParticleHash, // input: sorted grid hashes
                                   uint   *gridParticleIndex,// input: sorted particle indices
                                   float4 *oldPos,           // input: unsorted position array
@@ -180,12 +178,8 @@ void reorderDataAndFindCellStartD(uint   *cellStart,        // output: cell star
         uint sortedIndex = gridParticleIndex[index];
 	//TODO FETCH
         float4 pos = oldPos[sortedIndex];       // macro does either global read or texture fetch
-        float4 vel = oldVel[sortedIndex];       // see particles_kernel.cuh
-        float4 acc = oldAcc[sortedIndex];       // see particles_kernel.cuh
 
         sortedPos[index] = pos;
-        sortedVel[index] = vel;
-        sortedAcc[index] = acc;
     }
 
 
@@ -209,7 +203,8 @@ __device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj){
 	if(xr3.z >   hl) xr3.z -= 2*hl;
 	float r2 = dot(xr3,xr3);
 	//checks if the particles are the same (distance == 0) or if one particle is dummy (distance == inf)
-	if(r2==0.0f || isinf(r2)) return make_float4(0.0f); 
+	if(r2 > params.cutoff || r2==0.0f ) return make_float4(0.0f); 
+	//if(r2==0.0f || isinf(r2)) return make_float4(0.0f); 
 	float r6i = 1/(r2*r2*r2);
 	float ff = 48*r6i*(r6i-0.5f);
 	return make_float4(ff/r2*xr3,ff);

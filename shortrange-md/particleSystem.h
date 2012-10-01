@@ -13,7 +13,7 @@
 
 class ParticleSystem {
 public:
-	ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize, float temperature, std::string outdir);
+	ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize, float temperature, std::string outdir, float cutoff);
 	~ParticleSystem();
 
 	enum ParticleConfig {
@@ -92,8 +92,6 @@ protected: //data
 	float *m_dAcc;
 
 	float *m_dSortedPos;
-	float *m_dSortedVel;
-	float *m_dSortedAcc;
 
 	//grid data for sorting method
 	uint *m_dGridParticleHash;
@@ -110,6 +108,7 @@ protected: //data
 	uint m_numGridCells;
 	float m_temperature;
 	std::string m_outdir;
+	float m_cutoff;
 };
 
 #endif // __PARTICLESYSTEM_H__

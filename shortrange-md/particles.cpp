@@ -47,6 +47,7 @@ int main(int argc, char **argv) {
 	temperature = TEMP;
 	cutoff = CUTOFF;
 	outdir = OUTDIR;
+	bool bNbody = false;
 
 	//setup cuda device
 	printf("Initializing CUDA...\n");
@@ -58,6 +59,11 @@ int main(int argc, char **argv) {
 	printf("Initializing particle system...\n");
 	//set boxSize
 	float3 boxSize = make_float3(powf(numParticles/density, 1.0f/3.0f));
+	if(bNbody) { //nbody
+		//TODO cubic!
+		cutoff = boxSize.x /2.0f;
+	}
+
 	//TODO cubic!
 	uint idealGridDim = (uint) boxSize.x / cutoff;
 	printf("ideal grid dim: %d\n", idealGridDim);
@@ -70,14 +76,16 @@ int main(int argc, char **argv) {
 	printf("usable grid dim: %d\n", gridDim);
 	uint3 gridSize = make_uint3(gridDim);
 
-	psystem = new ParticleSystem(numParticles, gridSize, boxSize, temperature, outdir);
+	psystem = new ParticleSystem(numParticles, gridSize, boxSize, temperature, outdir, cutoff);
 	psystem->resetPos(ParticleSystem::CONFIG_GRID);
 
 	//TODO start loop
 	printf("Starting simulation...\n");
-	psystem->startMDSimulation(numIterations, ParticleSystem::NBODY, deltaTime);
-	//psystem->startMDSimulation(numIterations, ParticleSystem::CELLLIST, deltaTime);
-
+	if(bNbody) { //nbody
+		psystem->startMDSimulation(numIterations, ParticleSystem::NBODY, deltaTime);
+	} else { //celllists
+		psystem->startMDSimulation(numIterations, ParticleSystem::CELLLIST, deltaTime);
+	}
 	//clean up
 	printf("Cleaning up...\n");
 	if(psystem) delete psystem;
