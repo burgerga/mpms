@@ -1,4 +1,4 @@
-
+SHELL=/bin/bash
 # OS Name (Linux or Darwin)
 OSUPPER = $(shell uname -s 2>/dev/null | tr [:lower:] [:upper:])
 OSLOWER = $(shell uname -s 2>/dev/null | tr [:upper:] [:lower:])
@@ -39,6 +39,7 @@ GCC             ?= g++
 EXTRA_NVCCFLAGS ?= 
 EXTRA_LDFLAGS   ?= -L/usr/local/lib
 EXTRA_CCFLAGS   ?= -Wall -O3
+DFLAGS		?= -DCUDA_ERROR_CHECK
 
 # CUDA code generation flags
 GENCODE_SM10    := -gencode arch=compute_10,code=sm_10
@@ -101,13 +102,13 @@ all: build tags todo
 build: particles
 
 particleSystem_cu.o: particleSystem_cuda.cu particles_kernel_impl.cuh
-	$(NVCC) $(NVCCFLAGS) $(EXTRA_NVCCFLAGS) $(GENCODE_FLAGS) $(INCLUDES) -o $@ -c $<
+	$(NVCC) $(NVCCFLAGS) $(EXTRA_NVCCFLAGS) $(DFLAGS) $(GENCODE_FLAGS) $(INCLUDES) -o $@ -c $<
 
 particles.o: particles.cpp particleSystem.h
-	$(GCC) $(CCFLAGS) $(EXTRA_CCFLAGS) $(INCLUDES) -o $@ -c $<
+	$(GCC) $(CCFLAGS) $(EXTRA_CCFLAGS) $(DFLAGS) $(INCLUDES) -o $@ -c $<
 
 particleSystem.o: particleSystem.cpp particleSystem.h particleSystem.cuh particles_kernel.cuh
-	$(GCC) $(CCFLAGS) $(EXTRA_CCFLAGS) $(INCLUDES) -o $@ -c $<
+	$(GCC) $(CCFLAGS) $(EXTRA_CCFLAGS) $(DFLAGS) $(INCLUDES) -o $@ -c $<
 
 #render_particles.o: render_particles.cpp
 #	$(GCC) $(CCFLAGS) $(EXTRA_CCFLAGS) $(INCLUDES) -o $@ -c $<
