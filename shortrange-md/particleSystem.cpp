@@ -8,6 +8,7 @@
 
 #include "../cuda_helper/cutil_math.h"
 //#include "../cuda_helper/cuda_util.cuh"
+#include "error_analysis.hpp" //code for computing standard error
 
 #include <fstream> 			//for ofstream
 #include <boost/format.hpp>		//format io
@@ -150,6 +151,7 @@ void ParticleSystem::_finalize() {
 }
 
 //TODO see if deltaTime can be a parameter
+//TODO include equilibration
 void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
 	//writeForGL();
@@ -183,13 +185,17 @@ void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, flo
 			break;
 		}
 	}
-	//dumpParticles(0, m_numParticles);
-	//TODO make logic for output
+
+	//setup data structure to store pressure measurements (defined in error_analysis.hpp)
+	ErrorAnalysis pressureData(iterations);
 	for(uint i = 1; i < iterations+1; ++i) {
 		MDstep(mode, deltaTime);
-		if(iterations<10 || i%(iterations/10) == 0) printf("%i %f %f\n", i, m_kineticEnergy, m_pressure);
+		pressureData.push(m_pressure);
+		if(iterations<10 || i%(iterations/10) == 0) printf("%i/%i\n", i, iterations);
+		//TODO make logic for output
 		//writeForGL();
 	}
+	cout << boost::format("average pressure = %6f with error %6f \n") % (pressureData.mean()) % (pressureData.error()) ;
 }
 
 void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {

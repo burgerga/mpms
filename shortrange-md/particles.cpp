@@ -9,7 +9,7 @@
 
 //TODO read in parameters
 #define NUM_PARTICLES 1000
-#define NUM_ITER 10000
+#define NUM_ITER 1000
 #define TIMESTEP 0.003f
 #define DENSITY 0.8f
 #define TEMP 2.0f
@@ -64,7 +64,7 @@ int main(int argc, char **argv) {
 		//TODO cubic!
 		cutoff = boxSize.x /2.0f;
 		gridSize = make_uint3(0);
-	} else {
+	} else { //celllists
 		uint idealGridDim = (uint) (boxSize.x / cutoff);
 		printf("ideal grid dim: %d\n", idealGridDim);
 		uint gridDim = 4;
@@ -80,7 +80,6 @@ int main(int argc, char **argv) {
 	psystem = new ParticleSystem(numParticles, gridSize, boxSize, temperature, outdir, cutoff);
 	psystem->resetPos(ParticleSystem::CONFIG_GRID);
 
-	//TODO start loop
 	printf("Starting simulation...\n");
 	if(bNbody) { //nbody
 		psystem->startMDSimulation(numIterations, ParticleSystem::NBODY, deltaTime);

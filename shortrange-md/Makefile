@@ -116,8 +116,11 @@ particleSystem.o: particleSystem.cpp particleSystem.h particleSystem.cuh particl
 #shaders.o: shaders.cpp
 #	$(GCC) $(CCFLAGS) $(EXTRA_CCFLAGS) $(INCLUDES) -o $@ -c $<
 
+error_analysis.o: error_analysis.cpp error_analysis.hpp
+	$(GCC) $(CCFLAGS) $(EXTRA_CCFLAGS) $(DFLAGS) $(INCLUDES) -o $@ -c $<
+
 #particles: particles.o particleSystem_cu.o particleSystem.o render_particles.o shaders.o
-particles: particles.o particleSystem_cu.o particleSystem.o
+particles: particles.o particleSystem_cu.o particleSystem.o error_analysis.o
 	$(GCC) $(CCFLAGS) -o $@ $+ $(LDFLAGS) $(EXTRA_LDFLAGS)
 
 run: build
