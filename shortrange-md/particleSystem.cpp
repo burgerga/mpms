@@ -68,6 +68,9 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 	float cellSize = m_boxSize.x / m_gridSize.x;
 	m_params.cellSize = make_float3(cellSize);
 
+	m_density = m_numParticles/(m_boxSize.x*m_boxSize.y*m_boxSize.z);
+	m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
+
 	_initialize(numParticles);
 }
 
@@ -184,8 +187,8 @@ void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, flo
 	//TODO make logic for output
 	for(uint i = 1; i < iterations+1; ++i) {
 		MDstep(mode, deltaTime);
+		if(iterations<10 || i%(iterations/10) == 0) printf("%i %f %f\n", i, m_kineticEnergy, m_pressure);
 		//writeForGL();
-		if(iterations<10 || i%(iterations/10) == 0) printf("%i/%i\n",i,iterations);
 	}
 }
 
@@ -230,17 +233,17 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 
 	//measure virial
 	//TODO proper variable
-	float vir = calcVirial(m_dVirial, m_numParticles);
+	m_virial = calcVirial(m_dVirial, m_numParticles);
 
-	float ke = calcKinEnergy(m_dKineticEnergy, m_numParticles);
-	//TODO proper density
-	float density = 0.8f;
-	float pressure = density*ke*2/(3*m_numParticles) + vir/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
-	float corr = 16.0/3.0 * M_PI *density*density * (2.0/3.0*pow(1/m_cutoff,9)-pow(1/m_cutoff,3));
-	printf("%f %f %f\n", ke, pressure+corr,corr);
+	//measuring
+	m_kineticEnergy = calcKinEnergy(m_dKineticEnergy, m_numParticles);
 
 	//scale momentum
-	scaleMomentum(m_dVel, ke, m_numParticles, m_temperature);
+	scaleMomentum(m_dVel, m_kineticEnergy, m_numParticles, m_temperature);
+
+	m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
+	m_pressure += m_pressureCorrection;
+
 }
 
 

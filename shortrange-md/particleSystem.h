@@ -112,6 +112,15 @@ protected: //data
 	float m_temperature;
 	std::string m_outdir;
 	float m_cutoff;
+	float m_pressureCorrection;
+	float m_density;
+
+	//variables
+	float m_instantTemperature;
+	float m_virial;
+	float m_kineticEnergy;
+	float m_pressure;
+
 };
 
 #endif // __PARTICLESYSTEM_H__
