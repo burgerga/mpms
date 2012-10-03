@@ -58,4 +58,9 @@ extern "C"
 
     void sortParticles(uint *dGridParticleHash, uint *dGridParticleIndex, uint numParticles);
 
+	float calcVirial(float *vir, uint numParticles);	
+	float calcKinEnergy(float *ke, uint numParticles);
+
+	void scaleMomentum(float *vel, float ke, uint numParticles, float temperature);
+
 }

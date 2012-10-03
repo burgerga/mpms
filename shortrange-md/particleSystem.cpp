@@ -107,6 +107,9 @@ void ParticleSystem::_initialize(uint numParticles) {
 
 	allocateDeviceArray((void **)&m_dSortedPos, memSize);
 
+	allocateDeviceArray((void **)&m_dVirial, m_numParticles*sizeof(float));
+	allocateDeviceArray((void **)&m_dKineticEnergy, m_numParticles*sizeof(float));
+
 	allocateDeviceArray((void **)&m_dGridParticleHash, m_numParticles*sizeof(uint));
 	allocateDeviceArray((void **)&m_dGridParticleIndex, m_numParticles*sizeof(uint));
 
@@ -131,7 +134,11 @@ void ParticleSystem::_finalize() {
 	freeDeviceArray(m_dPos);	
 	freeDeviceArray(m_dVel);	
 	freeDeviceArray(m_dAcc);	
+
 	freeDeviceArray(m_dSortedPos);	
+
+	freeDeviceArray(m_dVirial);
+	freeDeviceArray(m_dKineticEnergy);
 
 	freeDeviceArray(m_dGridParticleHash);
 	freeDeviceArray(m_dGridParticleIndex);

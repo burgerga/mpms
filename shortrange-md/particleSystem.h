@@ -81,7 +81,7 @@ protected: //data
 	float *m_hVel;
 	float *m_hAcc;
 	
-	//not sure
+	//CPU Data (for dumping)
 	uint *m_hParticleHash;
 	uint *m_hCellStart;
 	uint *m_hCellEnd;
@@ -92,6 +92,9 @@ protected: //data
 	float *m_dAcc;
 
 	float *m_dSortedPos;
+
+	float *m_dKineticEnergy; 
+	float *m_dVirial;
 
 	//grid data for sorting method
 	uint *m_dGridParticleHash;
