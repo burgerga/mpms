@@ -8,7 +8,7 @@
 #include "../cuda_helper/cutil_math.h"
 
 //TODO read in parameters
-#define NUM_PARTICLES 8096
+#define NUM_PARTICLES 10000
 #define NUM_ITER 1000
 #define TIMESTEP 0.003f
 #define DENSITY 0.8f

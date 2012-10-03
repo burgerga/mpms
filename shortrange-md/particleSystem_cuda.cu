@@ -72,20 +72,20 @@ extern "C" {
 	/*
 	 * compute the acceleration by using the nbody interaction
 	 */
-	void accelerateNBody(float *pos, float *acc, uint numParticles) {
+	void accelerateNBody(float *pos, float *acc, float *virial, uint numParticles) {
 		//TODO set 256?
 		uint numBlocks, numThreads;
 		computeGridSize(numParticles, 256, numBlocks, numThreads);
-		calculate_forces_nbody <<< numBlocks, numThreads, numThreads*sizeof(float4) >>>((float4 *) pos, (float4 *) acc, numParticles);
+		calculate_forces_nbody <<< numBlocks, numThreads, numThreads*sizeof(float4) >>>((float4 *) pos, (float4 *) acc, virial, numParticles);
 
 		//check if kernel invocation generated an error
 		myCudaCheckError();
 	}
 	
-	void accelerateCelllists( float *newAcc, float *sortedPos, uint *gridParticleIndex, uint *cellStart, uint *cellEnd, uint numParticles) {
+	void accelerateCelllists( float *newAcc, float *virial, float *sortedPos, uint *gridParticleIndex, uint *cellStart, uint *cellEnd, uint numParticles) {
 		uint numThreads, numBlocks;
 		computeGridSize(numParticles, 256, numBlocks, numThreads);
-		calculate_forces_celllist <<< numBlocks, numThreads >>> ( 	(float4 *) newAcc, (float4 *) sortedPos, 
+		calculate_forces_celllist <<< numBlocks, numThreads >>> ( 	(float4 *) newAcc, virial, (float4 *) sortedPos, 
 										gridParticleIndex, 
 										cellStart, cellEnd, 
 										numParticles);
@@ -124,13 +124,14 @@ extern "C" {
 	 * function to call for the second integration step
 	 * for explanation see d_integrate1
 	 */
-	void integrateSystem2( float *vel, float *acc, float deltaTime, uint numParticles) {
+	void integrateSystem2( float *vel, float *acc, float *kin, float deltaTime, uint numParticles) {
 		integrate2_functor integrate2_op(deltaTime);
 		thrust::device_ptr<float4> d_vel4((float4 *) vel);
 		thrust::device_ptr<float4> d_acc4((float4 *) acc);
+		thrust::device_ptr<float> d_tkin(kin);
 		thrust::for_each(
-			thrust::make_zip_iterator(thrust::make_tuple(d_vel4, d_acc4)),
-			thrust::make_zip_iterator(thrust::make_tuple(d_vel4+numParticles, d_acc4+numParticles)),
+			thrust::make_zip_iterator(thrust::make_tuple(d_vel4, d_acc4, d_tkin)),
+			thrust::make_zip_iterator(thrust::make_tuple(d_vel4+numParticles, d_acc4+numParticles, d_tkin+numParticles)),
 			integrate2_op
 		);
 	}
@@ -178,7 +179,7 @@ extern "C" {
 
 	float calcVirial(float *vir, uint numParticles) {
 		thrust::device_ptr<float> tvir(vir);
-		return thrust::reduce(tvir, tvir+numParticles);
+		return 0.5f*thrust::reduce(tvir, tvir+numParticles);
 	}
 
 	float calcKinEnergy(float *ke, uint numParticles) {

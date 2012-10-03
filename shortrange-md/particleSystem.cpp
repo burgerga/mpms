@@ -154,7 +154,7 @@ void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, flo
 		case NBODY:
 		{
 			printf("Running MD simulation using nbody approach...\n");
-			accelerateNBody(m_dPos, m_dAcc, m_numParticles);
+			accelerateNBody(m_dPos, m_dAcc, m_dVirial, m_numParticles);
 			break;
 		}
 		case CELLLIST:
@@ -175,7 +175,7 @@ void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, flo
 				m_dPos, m_dVel, m_dAcc,
 				m_numParticles, m_numGridCells);
 			
-			accelerateCelllists (m_dAcc, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+			accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 
 			break;
 		}
@@ -199,7 +199,7 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 	switch(mode) {
 		case NBODY:
 		{
-			accelerateNBody(m_dPos, m_dAcc, m_numParticles);
+			accelerateNBody(m_dPos, m_dAcc, m_dVirial, m_numParticles);
 			break;
 		}
 		case CELLLIST:
@@ -220,13 +220,27 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 				m_dPos, m_dVel, m_dAcc,
 				m_numParticles, m_numGridCells);
 			
-			accelerateCelllists (m_dAcc, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+			accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 
 		}
 	}
 
 	//integrate2
-	integrateSystem2( m_dVel, m_dAcc, deltaTime, m_numParticles );
+	integrateSystem2( m_dVel, m_dAcc, m_dKineticEnergy, deltaTime, m_numParticles );
+
+	//measure virial
+	//TODO proper variable
+	float vir = calcVirial(m_dVirial, m_numParticles);
+
+	float ke = calcKinEnergy(m_dKineticEnergy, m_numParticles);
+	//TODO proper density
+	float density = 0.8f;
+	float pressure = density*ke*2/(3*m_numParticles) + vir/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
+	float corr = 16.0/3.0 * M_PI *density*density * (2.0/3.0*pow(1/m_cutoff,9)-pow(1/m_cutoff,3));
+	printf("%f %f %f\n", ke, pressure+corr,corr);
+
+	//scale momentum
+	scaleMomentum(m_dVel, ke, m_numParticles, m_temperature);
 }
 
 

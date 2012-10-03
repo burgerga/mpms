@@ -74,7 +74,8 @@ struct integrate2_functor{
 		// v += 0.5*a*dt
 		v3 += 0.5f * a3 * _dt;
 		//store results
-		thrust::get<0>(t) = make_float4( v3, dot(v3,v3));	
+		thrust::get<0>(t) = make_float4( v3, 0.0f);	
+		thrust::get<2>(t) = dot(v3,v3);	
 	}
 };
 
@@ -203,7 +204,7 @@ __device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj){
 	if(xr3.z >   hl) xr3.z -= 2*hl;
 	float r2 = dot(xr3,xr3);
 	//checks if the particles are the same (distance == 0) or if one particle is dummy (distance == inf)
-	if(r2 > params.cutoff || r2==0.0f ) return make_float4(0.0f); 
+	if(r2 > params.cutoff*params.cutoff || r2==0.0f ) return make_float4(0.0f); 
 	//if(r2==0.0f || isinf(r2)) return make_float4(0.0f); 
 	float r6i = 1/(r2*r2*r2);
 	float ff = 48*r6i*(r6i-0.5f);
@@ -228,7 +229,7 @@ __device__ float4 tile_calculation(float4 myPos, float4 accel){
  * this kernel is executed in parallel so many threads are running this at the same time
  * the thread id that is calculated determines which particle is updated
  */
-__global__ void calculate_forces_nbody(float4 *d_x4, float4 *d_a4, int n){
+__global__ void calculate_forces_nbody(float4 *d_x4, float4 *d_a4, float *virial, int n){
 	//compute global thread id	
 	int gtid = blockIdx.x * blockDim.x + threadIdx.x; 
 	//reserve some space in shared memory to store information that must be accessed by all threads at the same time
@@ -256,7 +257,10 @@ __global__ void calculate_forces_nbody(float4 *d_x4, float4 *d_a4, int n){
 		__syncthreads();
 	}
 	//if real particle store acceleration
-	if(gtid < n) d_a4[gtid] = acc;
+	if(gtid < n) {
+		d_a4[gtid] = acc;
+		virial[gtid] = acc.w;
+	}
 }
 
 __device__ float4 calculateForcesCell(int3 gridPos, uint index, float4 pos, float4 *oldPos, uint *cellStart, uint *cellEnd) {
@@ -284,7 +288,7 @@ __device__ float4 calculateForcesCell(int3 gridPos, uint index, float4 pos, floa
 }
 				
 
-__global__ void calculate_forces_celllist (	float4 *newAcc, float4 *oldPos, 
+__global__ void calculate_forces_celllist (	float4 *newAcc, float *virial, float4 *oldPos, 
 						uint *gridParticleIndex,
 						uint *cellStart, uint *cellEnd,
 						uint numParticles) {
@@ -319,6 +323,7 @@ __global__ void calculate_forces_celllist (	float4 *newAcc, float4 *oldPos,
 	uint originalIndex = gridParticleIndex[index];
 	//TODO split up acceleration and virial
 	newAcc[originalIndex] = acc;
+	virial[originalIndex] = acc.w;
 }
 
 #endif
