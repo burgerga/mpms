@@ -93,7 +93,8 @@ __device__ uint calcGridHash(int3 gridPos) {
     gridPos.x = gridPos.x & (params.gridSize.x-1);  // wrap grid, assumes size is power of 2
     gridPos.y = gridPos.y & (params.gridSize.y-1);
     gridPos.z = gridPos.z & (params.gridSize.z-1);
-    return __umul24(__umul24(gridPos.z, params.gridSize.y), params.gridSize.x) + __umul24(gridPos.y, params.gridSize.x) + gridPos.x;
+    //return __umul24(__umul24(gridPos.z, params.gridSize.y), params.gridSize.x) + __umul24(gridPos.y, params.gridSize.x) + gridPos.x;
+    return gridPos.z * params.gridSize.y * params.gridSize.x + gridPos.y * params.gridSize.x + gridPos.x;
 }
 
 // calculate grid hash value for each particle
@@ -102,7 +103,8 @@ void calcHashD(uint   *gridParticleHash,  // output
                uint   *gridParticleIndex, // output
                float4 *pos,               // input: positions
                uint    numParticles) {
-    uint index = __umul24(blockIdx.x, blockDim.x) + threadIdx.x;
+    //uint index = __umul24(blockIdx.x, blockDim.x) + threadIdx.x;
+    uint index = blockIdx.x * blockDim.x + threadIdx.x;
 
     if (index >= numParticles) return;
 
@@ -131,7 +133,8 @@ void reorderDataAndFindCellStartD(uint   *cellStart,        // output: cell star
                                   uint    numParticles)
 {
     extern __shared__ uint sharedHash[];    // blockSize + 1 elements
-    uint index = __umul24(blockIdx.x,blockDim.x) + threadIdx.x;
+    //uint index = __umul24(blockIdx.x,blockDim.x) + threadIdx.x;
+    uint index = blockIdx.x * blockDim.x + threadIdx.x;
 
     uint hash;
 
@@ -177,7 +180,6 @@ void reorderDataAndFindCellStartD(uint   *cellStart,        // output: cell star
 
         // Now use the sorted index to reorder the pos and vel data
         uint sortedIndex = gridParticleIndex[index];
-	//TODO FETCH
         float4 pos = oldPos[sortedIndex];       // macro does either global read or texture fetch
 
         sortedPos[index] = pos;
@@ -225,7 +227,6 @@ __device__ float4 tile_calculation(float4 myPos, float4 accel){
 
 /*
  * kernel that calculates acceleration
- * //TODO still needs to be wrapped with launch configuration to clean up code
  * this kernel is executed in parallel so many threads are running this at the same time
  * the thread id that is calculated determines which particle is updated
  */
@@ -292,10 +293,9 @@ __global__ void calculate_forces_celllist (	float4 *newAcc, float *virial, float
 						uint *gridParticleIndex,
 						uint *cellStart, uint *cellEnd,
 						uint numParticles) {
-	uint index = __mul24(blockIdx.x, blockDim.x) + threadIdx.x;
+	//uint index = __umul24(blockIdx.x, blockDim.x) + threadIdx.x;
+	uint index = blockIdx.x * blockDim.x + threadIdx.x;
 
-	//DEBUG
-	//if(index >= 1) return;
 	if(index >= numParticles) return;
 
 	//read particle data from sorted arrays
@@ -317,11 +317,10 @@ __global__ void calculate_forces_celllist (	float4 *newAcc, float *virial, float
 		}
 	}
 
-	//TODO for big particles do separate routines here
+	// for big particles do separate routines here
 
 	//write new acceleration back to original unsorted location
 	uint originalIndex = gridParticleIndex[index];
-	//TODO split up acceleration and virial
 	newAcc[originalIndex] = acc;
 	virial[originalIndex] = acc.w;
 }
