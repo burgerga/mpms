@@ -8,16 +8,18 @@
 #include "../cuda_helper/cutil_math.h"
 
 //TODO read in parameters
-#define NUM_PARTICLES 1000
-#define NUM_ITER 1000
+#define NUM_PARTICLES 1000000
+#define NUM_EQUILIBRATION 10000
+#define NUM_ITER 20000
 #define TIMESTEP 0.003f
 #define DENSITY 0.8f
 #define TEMP 2.0f
 #define OUTDIR "out"
 #define CUTOFF 2.5
 
-uint numParticles = 0;
-int numIterations = 0; //run until exit
+uint numParticles;
+int numEquilibrations; 
+int numIterations;
 float deltaTime;
 float density;
 float temperature;
@@ -38,21 +40,31 @@ inline float frand() {
  */
 int main(int argc, char **argv) {
 	printf("%s Starting...\n",argv[0]);
+	if(argc < 3) {
+		printf("error: too few arguments\n");
+		return EXIT_FAILURE;
+	}
 
 	numParticles = NUM_PARTICLES;
 	//TODO set appropiately
+	numEquilibrations = NUM_EQUILIBRATION;
 	numIterations = NUM_ITER;
 	deltaTime = TIMESTEP;
 	density = DENSITY;
 	temperature = TEMP;
 	cutoff = CUTOFF;
 	outdir = OUTDIR;
+	//bool bNbody = true;
 	bool bNbody = false;
+	int device = -1;
+
+	device = atoi(argv[1]);
+	density = atof(argv[2]);
 
 	//setup cuda device
 	printf("Initializing CUDA...\n");
 	//TODO detect commandline parameter
-	cudaInit(-1);
+	cudaInit(device);
 
 	
 	//initializing particle system
@@ -70,6 +82,7 @@ int main(int argc, char **argv) {
 		uint gridDim = 4;
 		if(idealGridDim < gridDim) {
 			printf("system too small for celllists\n");
+			return EXIT_FAILURE;
 		}
 		while(gridDim <= idealGridDim) gridDim *= 2;
 		gridDim /= 2;
@@ -82,9 +95,9 @@ int main(int argc, char **argv) {
 
 	printf("Starting simulation...\n");
 	if(bNbody) { //nbody
-		psystem->startMDSimulation(numIterations, ParticleSystem::NBODY, deltaTime);
+		psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::NBODY, deltaTime);
 	} else { //celllists
-		psystem->startMDSimulation(numIterations, ParticleSystem::CELLLIST, deltaTime);
+		psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
 	}
 	//clean up
 	printf("Cleaning up...\n");

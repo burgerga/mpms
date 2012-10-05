@@ -152,7 +152,7 @@ void ParticleSystem::_finalize() {
 
 //TODO see if deltaTime can be a parameter
 //TODO include equilibration
-void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, float deltaTime) {
+void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
 	//writeForGL();
 	switch(mode) {
@@ -187,15 +187,27 @@ void ParticleSystem::startMDSimulation(uint iterations, SimulationMode mode, flo
 	}
 
 	//setup data structure to store pressure measurements (defined in error_analysis.hpp)
+	uint totalIter = equilibrationIter + iterations;
 	ErrorAnalysis pressureData(iterations);
-	for(uint i = 1; i < iterations+1; ++i) {
+	for(uint i = 1; i < totalIter + 1; ++i) {
 		MDstep(mode, deltaTime);
-		pressureData.push(m_pressure);
-		if(iterations<10 || i%(iterations/10) == 0) printf("%i/%i\n", i, iterations);
+		if(i > equilibrationIter) pressureData.push(m_pressure);
+		if(totalIter <10 || i%(totalIter/10) == 0) printf("%i/%i\n", i, totalIter);
 		//TODO make logic for output
 		//writeForGL();
 	}
+	writeForGL();
 	cout << boost::format("average pressure = %6f with error %6f \n") % (pressureData.mean()) % (pressureData.error()) ;
+
+	//TODO move to function
+	string ofname = "eqnst.txt";
+	ofstream os;
+	os.open(ofname.c_str(),ios::app);
+	if(os.is_open()){
+		os << m_density << " " << pressureData.mean() << " " << pressureData.error() << "\n";
+		os.close();
+	} else
+		cerr << "error: could not open file " << ofname << endl ;
 }
 
 void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
@@ -338,7 +350,7 @@ void ParticleSystem::writeForGL() {
 		os << m_boxSize.x << " " << m_boxSize.y << " "  << m_boxSize.z << "\n";
 		for( uint i = 0; i < m_numParticles; ++i){
 			uint ii = 4*i;
-			os << "a" << " " << m_hPos[ii+0] << " " << m_hPos[ii+1] << " " << m_hPos[ii+2] << " " << 0.5 << "\n" ;
+			os << (char)((i%26)+'a') << " " << m_hPos[ii+0] << " " << m_hPos[ii+1] << " " << m_hPos[ii+2] << " " << 0.5 << "\n" ;
 		}
 		os.close();
 	} else
