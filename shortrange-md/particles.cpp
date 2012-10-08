@@ -8,9 +8,9 @@
 #include "../cuda_helper/cutil_math.h"
 
 //TODO read in parameters
-#define NUM_PARTICLES 1000000
-#define NUM_EQUILIBRATION 10000
-#define NUM_ITER 20000
+#define NUM_PARTICLES 1000
+#define NUM_EQUILIBRATION 0
+#define NUM_ITER 1000
 #define TIMESTEP 0.003f
 #define DENSITY 0.8f
 #define TEMP 2.0f
@@ -40,7 +40,7 @@ inline float frand() {
  */
 int main(int argc, char **argv) {
 	printf("%s Starting...\n",argv[0]);
-	if(argc < 3) {
+	if(argc < 4) {
 		printf("error: too few arguments\n");
 		return EXIT_FAILURE;
 	}
@@ -58,8 +58,10 @@ int main(int argc, char **argv) {
 	bool bNbody = false;
 	int device = -1;
 
+	//TODO more dirty
 	device = atoi(argv[1]);
 	density = atof(argv[2]);
+	numParticles = atoi(argv[3]);
 
 	//setup cuda device
 	printf("Initializing CUDA...\n");
