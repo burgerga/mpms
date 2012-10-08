@@ -7,8 +7,8 @@
 #include "particles_kernel.cuh"
 
 #include "../cuda_helper/cutil_math.h"
-//#include "../cuda_helper/cuda_util.cuh"
 #include "error_analysis.hpp" //code for computing standard error
+//#include "../cuda_helper/cuda_timer.cuh" //code for timing
 
 #include <fstream> 			//for ofstream
 #include <boost/format.hpp>		//format io
@@ -154,6 +154,8 @@ void ParticleSystem::_finalize() {
 //TODO include equilibration
 void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
+	//TODO dirty
+	assert(iterations == 1000);
 	//writeForGL();
 	switch(mode) {
 		case NBODY:
@@ -214,13 +216,15 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
 
 	//TODO very dirty
-	static EventTimer cet; 
-	static ErrorAnalysis acctime(1000)
-	static count = 0;
+	//static EventTimer *cet = new EventTimer(); 
+	//static ErrorAnalysis *acctime = new ErrorAnalysis(1000);
+	//static int count = 0;
+
 	//integrate1
 	integrateSystem1( m_dPos, m_dVel, m_dAcc, deltaTime, m_boxSize, m_numParticles );
 
-	cet.start();
+	//TODO remove
+	//cet->start();
 	//compute acceleration
 	switch(mode) {
 		case NBODY:
@@ -250,8 +254,15 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 
 		}
 	}
-	cet.stop();
-	acctime.push(cet.elapsed());
+	//TODO remove
+	//cet->stop();
+	//acctime->push(cet->elapsed());
+	//count++;
+	//if(count == 1000) {
+		//printf("mean acctime %f\n", acctime->mean());
+		//delete cet;
+		//delete acctime;
+	//}
 
 	//integrate2
 	integrateSystem2( m_dVel, m_dAcc, m_dKineticEnergy, deltaTime, m_numParticles );
@@ -269,7 +280,6 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 	m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
 	m_pressure += m_pressureCorrection;
 	
-	if(count == 1000) printf("mean acctime %f\n", acctime.mean());
 
 }
 
