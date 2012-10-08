@@ -39,7 +39,7 @@ GCC             ?= g++
 EXTRA_NVCCFLAGS ?= 
 EXTRA_LDFLAGS   ?= -L/usr/local/lib
 EXTRA_CCFLAGS   ?= -Wall -O3
-DFLAGS		?= -DCUDA_ERROR_CHECK
+DFLAGS		?= -DCUDA_ERROR_CHECK -DCUDA_TIME
 
 # CUDA code generation flags
 GENCODE_SM10    := -gencode arch=compute_10,code=sm_10
