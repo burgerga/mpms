@@ -213,9 +213,14 @@ void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, 
 void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
 
+	//TODO very dirty
+	static EventTimer cet; 
+	static ErrorAnalysis acctime(1000)
+	static count = 0;
 	//integrate1
 	integrateSystem1( m_dPos, m_dVel, m_dAcc, deltaTime, m_boxSize, m_numParticles );
 
+	cet.start();
 	//compute acceleration
 	switch(mode) {
 		case NBODY:
@@ -245,6 +250,8 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 
 		}
 	}
+	cet.stop();
+	acctime.push(cet.elapsed());
 
 	//integrate2
 	integrateSystem2( m_dVel, m_dAcc, m_dKineticEnergy, deltaTime, m_numParticles );
@@ -261,6 +268,8 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 
 	m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
 	m_pressure += m_pressureCorrection;
+	
+	if(count == 1000) printf("mean acctime %f\n", acctime.mean());
 
 }
 

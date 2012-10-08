@@ -30,6 +30,7 @@ struct integrate1_functor{
 	template <typename tuple> __host__ __device__ void operator()(tuple t){
 		//extract tuple
 		//get position from tuple
+		//TODO is the volatile really needed?
 		volatile float4 x4 = thrust::get<0>(t);
 		//get velocity from tuple
 		volatile float4 v4 = thrust::get<1>(t);
