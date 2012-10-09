@@ -3,6 +3,7 @@
 #define CUDA_ERROR_CHECK_CUH
 
 #include <cstdlib> //for EXIT_FAILURE
+#include <cstdio>
 
 // Put this in the LDFLAGS in the Makefile to turn on error checking
 // -DCUDA_ERROR_CHECK
