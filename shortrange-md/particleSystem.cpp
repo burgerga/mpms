@@ -51,11 +51,7 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 		bf::create_directory( m_outdir );
 
 	m_numGridCells = m_gridSize.x * m_gridSize.y * m_gridSize.z;	
-	//float3 worldSize = make_float3(2.0f, 2.0f, 2.0f);
 
-	//TODO
-	m_gridSortBits = 18; //increase for larger grids
-	
 	//set simulation parameters
 	m_params.gridSize = m_gridSize;
 	m_params.numCells = m_numGridCells;
