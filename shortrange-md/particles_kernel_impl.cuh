@@ -210,8 +210,12 @@ __device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj){
 	if(r2 > params.cutoff*params.cutoff || r2==0.0f ) return make_float4(0.0f); 
 	//if(r2==0.0f || isinf(r2)) return make_float4(0.0f); 
 	float r6i = 1/(r2*r2*r2);
-	float ff = 48*r6i*(r6i-0.5f);
+	//TODO TEMP 1/r^36 
+	float r36i = powf(r6i,6.0f);
+	float ff = 36 *r36i;
 	return make_float4(ff/r2*xr3,ff);
+	//float ff = 48*r6i*(r6i-0.5f);
+	//return make_float4(ff/r2*xr3,ff);
 }
 
 /*
