@@ -35,7 +35,6 @@ public:
 	void startMDSimulation(uint equilibration, uint iterations, SimulationMode mode, float deltaTime);
 	void MDstep(SimulationMode mode, float deltaTime);
 	
-	void update(float deltaTime);
 	void resetPos(ParticleConfig config);
 	void resetVel();
 	
