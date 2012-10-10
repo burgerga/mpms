@@ -283,41 +283,6 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 
 }
 
-
-void ParticleSystem::update(float deltaTime) {
-	assert(m_bInitialized);
-
-
-	//TODO check
-	calcHash(
-		m_dGridParticleHash,
-		m_dGridParticleIndex,
-		m_dPos,
-		m_numParticles);
-
-	//sort particles based on hash
-	sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
-
-	//reorder particle arrays into sorted order and 
-	//find start and end of each cell
-	reorderDataAndFindCellStart(
-		m_dCellStart,
-		m_dCellEnd,
-		m_dSortedPos,
-		m_dGridParticleHash,
-		m_dGridParticleIndex,
-		m_dPos,
-		m_dVel,
-		m_dAcc,
-		m_numParticles,
-		m_numGridCells);
-
-	//TODO calculate forces
-
-	//TODO integrate2
-
-}
-
 void ParticleSystem::dumpGrid() {
 	//dump grid information
 	copyArrayFromDevice(m_hCellStart, m_dCellStart, m_numGridCells*sizeof(uint));
