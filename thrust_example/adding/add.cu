@@ -17,6 +17,7 @@ int main(int argc, char **argv)
 
 	// generate 17M random numbers on the host
 	thrust::host_vector<float> h_vec(n);
+	thrust::device_vector<float> d_vec(n);
 	thrust::generate(h_vec.begin(), h_vec.end(), random_float());
 
 	cudaEvent_t cstart, cstop;
@@ -26,7 +27,8 @@ int main(int argc, char **argv)
 	
 	cudaEventRecord(cstart, 0);
 	// transfer data to the device
-	thrust::device_vector<float> d_vec = h_vec;
+	//thrust::device_vector<float> d_vec = h_vec;
+	thrust::copy(h_vec.begin(), h_vec.end(), d_vec.begin());
 	cudaEventRecord(cstop, 0);
 	cudaEventSynchronize(cstop);
 	cudaEventElapsedTime(&cruntime, cstart, cstop);
