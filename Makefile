@@ -2,7 +2,10 @@ all: doc
 
 doc: doxygen/html/index.html
 
-doxygen/html/index.html: $(shell find shortrange-md -name '*.[ch]*') $(shell find cuda_helper -name '*.[ch]*')
-	doxygen Doxyfile
+doxygen/html/index.html: Doxyfile $(shell find shortrange-md -name '*.[ch]*') $(shell find cuda_helper -name '*.[ch]*')
+	doxygen $<
 
-.PHONY: all doc
+clean:
+	rm -r doxygen
+
+.PHONY: all doc clean
