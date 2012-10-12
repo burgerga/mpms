@@ -151,7 +151,7 @@ void ParticleSystem::_finalize() {
 void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
 	//TODO dirty
-	assert(iterations == 1000);
+	//assert(iterations == 1000);
 	//writeForGL();
 	switch(mode) {
 		case NBODY:

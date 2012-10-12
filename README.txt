@@ -1,14 +1,9 @@
-CUDA code for master thesis
+CUDA code by Gerhard Burger for his Master Thesis
 
-To understand the code have a look at the introduction in the CUDA programming Guide which is in the cuda_docs directory.
-Also chapter 2 about the programming model might be useful
+What is in each folder (each folder contains its own readme):
 
-The main cuda code is in md_cuda.cu, you can ignore the rest of the files if you just want to see what is going on.
-To compile, just run 'make', if you want the seed for the rng to be randomized compile with 'make release'.
-NB compiling and running can only be done on a cuda enabled computer (i hope to change this in a later version).
-NB in the code there is a bool called gpu, you can use it to switch between cpu and gpu (this will also be changed in a later version)
-
-the parameters for the simulation are defined in params.cfg, what these do you can see by running ./md_cuda --help which also gives information about some cli parameters
-
-Most of the code is written using thrust, for thrust excellent information is available in the thrust_docs directory
-
+md: old code, only nbody and lj cpu. all code is in a single file, a bit messy
+shortrange-md: new code, both nbody and cell list. proper seperation of interface and implementation. If the previous sentence confuses you, please refresh your knowledge of c++ :P. is a bit slower than md, but compiles much faster.
+cuda_helper: some general cuda functions, partly ripped from the cutil library in the samples
+cuda_docs: some information about cuda, including the programming guide
+thrust_docs: some information about thrust, including some examples. more extensive documentation online.
