@@ -101,8 +101,6 @@ protected: //data
 	uint *m_dCellStart;
 	uint *m_dCellEnd;
 
-	uint m_gridSortBits;
-
 	//params
 	SimParams m_params;
 	uint3 m_gridSize;

@@ -3,18 +3,28 @@
 #define CUDA_TIMER_CUH
 #include "cuda_errorcheck.cuh"
 #include <iostream>
-//introduce cuda timer
+
+/** 	A timer class for CUDA. 
+    	Allows the user to simply create, start and stop a timer,
+	without having to worry about managing the cuda events
+*/
 class EventTimer {
 public:
+	/** Constructor. Initializes EventTimer::mStopped to true and creates the EventTimer::mStart and EventTimer::mStop cudaEvents */
 	EventTimer() : mStopped(true) {
 		cudaEventCreate(&mStart);
 		cudaEventCreate(&mStop);
 	}
+	/** Destructor. Destroys the EventTimer::mStart and EventTimer::mStop cudaEvents */
 	~EventTimer() {
 		cudaEventDestroy(mStart);
 		cudaEventDestroy(mStop);
 	}
-	void start(cudaStream_t s = 0) {
+	/** Starts the timer. Checks first EventTimer::mStopped to see if timer is not already running.
+	 *  Sets EventTimer::mStopped to false.
+	 *  @param s specifies the cudaStream, defaults to zero.
+	 */
+	void start(cudaStream_t s = 0 ) {
 		#ifdef CUDA_TIME
 		if(!mStopped) {
 			std::cerr << "error: EventTimer already running" ;
@@ -24,7 +34,11 @@ public:
 		#endif
 		return;
 	}
-	void stop(cudaStream_t s = 0)  {
+	/** Stops the timer. Checks first EventTimer::mStopped to see if timer is not already stopped.
+	 *  Sets EventTimer::mStopped to true.
+	 *  @param s specifies the cudaStream, defaults to zero.
+	 */
+	void stop(cudaStream_t s = 0 )  {
 		#ifdef CUDA_TIME
 		if(mStopped) {
 			std::cerr << "error: EventTimer already stopped" ;
@@ -34,6 +48,11 @@ public:
 		#endif
 		return;
 	}
+	
+	/** Returns the elapsed time. Checks first EventTimer::mStopped to see if timer stopped.
+	 * Then synchronizes cudaEvents and returns elapsed time in ms.
+	 * @return the elapsed time
+	 */
 	float elapsed() {
 		#ifdef CUDA_TIME
 		if (!mStopped) {
@@ -49,7 +68,8 @@ public:
 		#endif
 	}
 private:
-	bool mStopped;
-	cudaEvent_t mStart, mStop;
+	bool mStopped; /// bool with the state of the timer 
+	cudaEvent_t mStart; /// cudaEvent to store the start of the timer
+	cudaEvent_t mStop; /// cudaEvent to store the stop of the timer
 };
 #endif
