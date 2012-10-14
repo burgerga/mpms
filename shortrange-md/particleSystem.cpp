@@ -66,9 +66,7 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 	m_params.cellSize = make_float3(cellSize);
 
 	m_density = m_numParticles/(m_boxSize.x*m_boxSize.y*m_boxSize.z);
-	//TODO temp for r^36
-	//m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
-	m_pressureCorrection = 0.0f; 
+	m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
 
 	_initialize(numParticles);
 }
