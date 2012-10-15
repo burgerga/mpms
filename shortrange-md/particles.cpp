@@ -99,6 +99,8 @@ int main(int argc, char **argv) {
 	if(bNbody) { //nbody
 		psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::NBODY, deltaTime);
 	} else { //celllists
+		//TODO temp 
+		psystem->scaleBox(ParticleSystem::CELLLIST,0.6, numParticles);
 		psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
 	}
 	//clean up

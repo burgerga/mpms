@@ -4,10 +4,8 @@
 
 #include <stdio.h>
 #include <math.h>
-//TODO see what's in here
-//#include "helper_math.h"
-//#include "math_constants.h"
 #include "particles_kernel.cuh"
+#include "assert.h"
 
 #include "../cuda_helper/cutil_math.h"
 

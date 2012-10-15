@@ -286,14 +286,19 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 void ParticleSystem::scaleBox(SimulationMode mode, float density, uint numParticles) {
 	float3 boxSize = make_float3(powf(numParticles/density, 1.0f/3.0f));
 	//TODO cubic box
-	float scalingfactor = boxSize.x / m_boxSize.x;
+	float scalefactor = boxSize.x / m_boxSize.x;
+	
+	//scaling array
+	scaleArray(m_dPos, scalefactor, 4*numParticles);	
 	
 	uint3 gridSize;
+	//TODO realloc memory
 	switch(mode) {
 		case NBODY:
 		{
 			//TODO cubic!
 			m_cutoff = boxSize.x /2.0f;
+			m_params.cutoff = m_cutoff;
 			break;
 		}
 		case CELLLIST:
@@ -312,10 +317,12 @@ void ParticleSystem::scaleBox(SimulationMode mode, float density, uint numPartic
 			break;
 		}
 	}
+	m_boxSize = boxSize;
+	m_params.boxSize = m_boxSize;
 	m_gridSize = gridSize;
-	//TODO do pressureCorrection
-	//m_pressureCorrection = 
+	m_params.gridSize = m_gridSize;
 	m_density = density;
+	m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
 	setParameters(&m_params);
 }
 
