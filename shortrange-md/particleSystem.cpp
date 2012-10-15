@@ -288,11 +288,9 @@ void ParticleSystem::scaleBox(SimulationMode mode, float density, uint numPartic
 	//TODO cubic box
 	float scalefactor = boxSize.x / m_boxSize.x;
 	
-	//scaling array
 	scaleArray(m_dPos, scalefactor, 4*numParticles);	
 	
 	uint3 gridSize;
-	//TODO realloc memory
 	switch(mode) {
 		case NBODY:
 		{
@@ -314,13 +312,18 @@ void ParticleSystem::scaleBox(SimulationMode mode, float density, uint numPartic
 			gridDim /= 2;
 			printf("usable grid dim: %d\n", gridDim);
 			gridSize = make_uint3(gridDim);
+			m_gridSize = gridSize;
+			m_params.gridSize = m_gridSize;
+			m_numGridCells = m_gridSize.x * m_gridSize.y * m_gridSize.z;	
+			freeDeviceArray(m_dCellStart);
+			freeDeviceArray(m_dCellEnd);
+			allocateDeviceArray((void **)&m_dCellStart, m_numGridCells*sizeof(uint));
+			allocateDeviceArray((void **)&m_dCellEnd, m_numGridCells*sizeof(uint));
 			break;
 		}
 	}
 	m_boxSize = boxSize;
 	m_params.boxSize = m_boxSize;
-	m_gridSize = gridSize;
-	m_params.gridSize = m_gridSize;
 	m_density = density;
 	m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
 	setParameters(&m_params);
