@@ -94,7 +94,7 @@ clean:
 	rm -f particles *.o
 
 tags: $(shell find . -name '*.[ch]*') $(shell find ../cuda_helper -name '*.[ch]*')
-	 ctags --langmap=c++:.cu.cuh $^
+	 ctags --language-force=c++ --c-kinds=+p $^
 
 todo: todo.txt
 todo.txt: $(shell find . -name '*.[ch]*') $(shell find ../cuda_helper -name '*.[ch]*')
