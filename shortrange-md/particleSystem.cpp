@@ -283,6 +283,42 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 
 }
 
+void ParticleSystem::scaleBox(SimulationMode mode, float density, uint numParticles) {
+	float3 boxSize = make_float3(powf(numParticles/density, 1.0f/3.0f));
+	//TODO cubic box
+	float scalingfactor = boxSize.x / m_boxSize.x;
+	
+	uint3 gridSize;
+	switch(mode) {
+		case NBODY:
+		{
+			//TODO cubic!
+			m_cutoff = boxSize.x /2.0f;
+			break;
+		}
+		case CELLLIST:
+		{
+			uint idealGridDim = (uint) (boxSize.x / m_cutoff);
+			printf("ideal grid dim: %d\n", idealGridDim);
+			uint gridDim = 4;
+			if(idealGridDim < gridDim) {
+				printf("system too small for celllists\n");
+				exit(EXIT_FAILURE);
+			}
+			while(gridDim <= idealGridDim) gridDim *= 2;
+			gridDim /= 2;
+			printf("usable grid dim: %d\n", gridDim);
+			gridSize = make_uint3(gridDim);
+			break;
+		}
+	}
+	m_gridSize = gridSize;
+	//TODO do pressureCorrection
+	//m_pressureCorrection = 
+	m_density = density;
+	setParameters(&m_params);
+}
+
 void ParticleSystem::dumpGrid() {
 	//dump grid information
 	copyArrayFromDevice(m_hCellStart, m_dCellStart, m_numGridCells*sizeof(uint));

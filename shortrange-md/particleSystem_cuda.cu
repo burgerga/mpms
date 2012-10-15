@@ -186,6 +186,7 @@ extern "C" {
 		return 0.5f*thrust::reduce(tke, tke+numParticles);
 	}
 
+	//TODO scaleMomentum should use scaleArray
 	void scaleMomentum(float *vel, float ke, uint numParticles, float temperature) {
 		thrust::device_ptr<float4> tvel((float4 *)vel);
 		//calculate instanteneous temperature
@@ -203,5 +204,20 @@ extern "C" {
 				tvel,
 				//the functor to call for the transformation, in this case we want to multiply two float4's
 				thrust::multiplies<float4>() );
+	}
+
+	void scaleArray(float *array, float scalefactor, uint length) {
+		thrust::device_ptr<float> tarray(array);
+		//use thrust transform to multiply every particles velocity with the scalefactor in parallel
+		thrust::transform(	
+				//begin and end of the array to transform
+				tarray, tarray + length,
+				/*array to multiply with 
+				(the use of constant_iterator avoids wasting space on a array filled with constant value) */
+				thrust::make_constant_iterator(scalefactor),
+				//the begin of the array in which to store the result (in this case overwrites the old array)
+				tarray,
+				//the functor to call for the transformation, in this case we want to multiply two floats
+				thrust::multiplies<float>() );
 	}
 } // extern "C"
