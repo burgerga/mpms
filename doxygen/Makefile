@@ -1,11 +1,17 @@
+SHELL= /bin/bash
+index= html/index.html
+
 all: doc
 
-doc: html/index.html
+doc: $(index)
 
-html/index.html: Doxyfile $(shell find ../shortrange-md -name '*.[ch]*') $(shell find ../cuda_helper -name '*.[ch]*')
+$(index): Doxyfile $(shell find ../shortrange-md -name '*.[ch]*') $(shell find ../cuda_helper -name '*.[ch]*')
 	doxygen $<
 
-clean:
-	rm -r doxygen
+clean: $(shell ls | grep -v '\(Doxyfile\|Makefile\)')
+	rm -r $^
 
-.PHONY: all doc clean
+show: $(index)
+	firefox $(index) &
+
+.PHONY: all doc clean show
