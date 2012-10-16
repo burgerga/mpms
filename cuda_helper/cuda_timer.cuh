@@ -1,10 +1,18 @@
+/** 	
+	@file cuda_timer.cuh
+	@brief implements the EventTimer class.
+	@see EventTimer
+*/
 #pragma once
 #ifndef CUDA_TIMER_CUH
 #define CUDA_TIMER_CUH
+
 #include "cuda_errorcheck.cuh"
 #include <iostream>
 
-/** 	A timer class for CUDA. 
+/**
+	@class EventTimer	
+	@brief A timer class for CUDA. 
     	Allows the user to simply create, start and stop a timer,
 	without having to worry about managing the cuda events
 */
@@ -68,8 +76,8 @@ public:
 		#endif
 	}
 private:
-	bool mStopped; /// bool with the state of the timer 
-	cudaEvent_t mStart; /// cudaEvent to store the start of the timer
-	cudaEvent_t mStop; /// cudaEvent to store the stop of the timer
+	bool mStopped; /**< bool with the state of the timer */
+	cudaEvent_t mStart; /**< cudaEvent to store the start of the timer */
+	cudaEvent_t mStop; /**< cudaEvent to store the stop of the timer */
 };
 #endif

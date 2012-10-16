@@ -1,12 +1,17 @@
+/**
+	@file cuda_errorcheck.cuh
+	@brief Implements functions to check for errors with kernel invocation.
+	Avoids the use of cutil.
+
+	Put @verbatim -DCUDA_ERROR_CHECK @endverbatim in the @a LDFLAGS of the Makefile to turn on error checking
+*/
+
 #pragma once
-#ifndef CUDA_ERROR_CHECK_CUH
-#define CUDA_ERROR_CHECK_CUH
+#ifndef CUDA_ERRORCHECK_CUH
+#define CUDA_ERRORCHECK_CUH
 
 #include <cstdlib> //for EXIT_FAILURE
 #include <cstdio>
-
-// Put this in the LDFLAGS in the Makefile to turn on error checking
-// -DCUDA_ERROR_CHECK
 
 #define myCudaSafeCall( err ) __myCudaSafeCall( err, __FILE__, __LINE__ )
 #define myCudaCheckError()    __myCudaCheckError( __FILE__, __LINE__ )
