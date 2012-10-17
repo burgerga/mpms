@@ -94,6 +94,7 @@ protected: //data
 	float *m_dSortedPos;
 
 	float *m_dKineticEnergy; 
+	float *m_dPotentialEnergy; 
 	float *m_dVirial;
 
 	//grid data for sorting method
@@ -118,6 +119,7 @@ protected: //data
 	//variables
 	float m_instantTemperature;
 	float m_virial;
+	float m_potentialEnergy;
 	float m_kineticEnergy;
 	float m_pressure;
 
