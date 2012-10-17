@@ -85,6 +85,17 @@ extern "C" {
 		myCudaCheckError();
 	}
 	
+	void potentialCelllists( float *potentialEnergy, float *sortedPos, uint *gridParticleIndex, uint *cellStart, uint *cellEnd, uint numParticles) {
+		uint numThreads, numBlocks;
+		computeGridSize(numParticles, 256, numBlocks, numThreads);
+		calculate_potential_celllist <<< numBlocks, numThreads >>> ( 	potentialEnergy, (float4 *) sortedPos, 
+										gridParticleIndex, 
+										cellStart, cellEnd, 
+										numParticles);
+		//check if kernel invocation generated an error
+		myCudaCheckError();
+	}
+
 	void accelerateCelllists( float *newAcc, float *virial, float *sortedPos, uint *gridParticleIndex, uint *cellStart, uint *cellEnd, uint numParticles) {
 		uint numThreads, numBlocks;
 		computeGridSize(numParticles, 256, numBlocks, numThreads);
@@ -105,7 +116,7 @@ extern "C" {
 	//TODO make sure box is defined
 	void integrateSystem1(	float *pos, float *vel, float *acc, float deltaTime, float3 boxSize, uint numParticles) {
 		//construct the functor
-		integrate1_functor integrate1_op(deltaTime, boxSize);
+		VelocityVerlet1_functor integrate1_op(deltaTime, boxSize);
 		//wrap raw pointer to thrust::device_ptr
 		thrust::device_ptr<float4> d_pos4((float4 *) pos);
 		thrust::device_ptr<float4> d_vel4((float4 *) vel);
@@ -128,7 +139,7 @@ extern "C" {
 	 * for explanation see d_integrate1
 	 */
 	void integrateSystem2( float *vel, float *acc, float *kin, float deltaTime, uint numParticles) {
-		integrate2_functor integrate2_op(deltaTime);
+		VelocityVerlet2_functor integrate2_op(deltaTime);
 		thrust::device_ptr<float4> d_vel4((float4 *) vel);
 		thrust::device_ptr<float4> d_acc4((float4 *) acc);
 		thrust::device_ptr<float> d_tkin(kin);
@@ -180,14 +191,21 @@ extern "C" {
 					thrust::device_ptr<uint>(dGridParticleIndex));
 	}
 
+	//TODO replace with thrustReduce
 	float calcVirial(float *vir, uint numParticles) {
 		thrust::device_ptr<float> tvir(vir);
 		return 0.5f*thrust::reduce(tvir, tvir+numParticles);
 	}
 
+	//TODO replace with thrustReduce
 	float calcKinEnergy(float *ke, uint numParticles) {
 		thrust::device_ptr<float> tke(ke);
 		return 0.5f*thrust::reduce(tke, tke+numParticles);
+	}
+
+	float thrustReduce(float *array, uint numParticles) {
+		thrust::device_ptr<float> thrustArray(array);
+		return thrust::reduce(thrustArray,thrustArray + numParticles);
 	}
 
 	//TODO scaleMomentum should use scaleArray
