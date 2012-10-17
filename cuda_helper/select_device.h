@@ -8,11 +8,29 @@
 
 #include "cuda_errorcheck.cuh"
 
+/** 	@file select_device.h
+	Functions to select device. Ripped from the cutil library and made some small improvements.
+ */ 
+
 #ifndef MAX
-#define MAX(a,b) (a > b ? a : b)
+/**	@def MAX(a,b)
+	Returns the maximum of @a a and @a b. 
+	Type safe and avoids double evaluation
+*/
+#define MAX(a,b) \
+       ({ __typeof__ (a) _a = (a); \
+           __typeof__ (b) _b = (b); \
+         _a > _b ? _a : _b; })
 #endif
 
-// Beginning of GPU Architecture definitions
+/**
+	Converts CC into # of SP/cores per SM.
+	Maps the compute capability (CC) to the the number of streaming processors (SP) 
+	per streaming multiprocessors (SM).
+	@param major major version of compute capability	
+	@param minor minor version of compute capability	
+	@returns number of SP/cores per SM
+*/
 inline int _ConvertSMVer2Cores(int major, int minor)
 {
     // Defines for GPU Architecture types (using the SM version to determine the # of cores per SM
@@ -51,9 +69,14 @@ inline int _ConvertSMVer2Cores(int major, int minor)
     printf("MapSMtoCores for SM %d.%d is undefined.  Default to use %d Cores/SM\n", major, minor, nGpuArchCoresPerSM[7].Cores);
     return nGpuArchCoresPerSM[7].Cores;
 }
-// end of GPU Architecture definitions
 
-// General GPU Device CUDA Initialization
+/**
+	Initializes the CUDA Device. 
+	Checks if device supports CUDA and if the compute mode is not prohibited.
+	@param devID device ID
+	@returns device ID on success, -1 on failure
+	@see findCudaDevice
+*/
 inline int gpuDeviceInit(int devID)
 {
 
@@ -78,7 +101,16 @@ inline int gpuDeviceInit(int devID)
     return devID;
 }
 
-// This function returns the best GPU (with maximum GFLOPS)
+/**
+	Returns device ID of fastest device.
+	First determines the compute capability of all devices, then returns the one with the most GFLOPS.
+	Devices with compute capability > 2 beat devices with lower compute capability regardless of GFLOPS.
+	@warning The original code in cutil contains a bug, @a max_perf_device should be initialized to -1, this is fixed in this version
+	to avoid crashing on runtime on a system without CUDA cards
+	@returns device ID of fastest device
+	@see findCudaDevice
+	@see _ConvertSMVer2Cores
+*/
 inline int gpuGetMaxGflopsDeviceId()
 {
     int current_device     = 0, sm_per_multiproc  = 0;
@@ -152,7 +184,15 @@ inline int gpuGetMaxGflopsDeviceId()
 }
 
 
-// Initialization code to find the best CUDA Device
+/**
+	Finds CUDA device.
+	If no commmand line argument is given calls ::gpuGetMaxGflopsDeviceId to determine the fastest device, then initializes it.
+	If command line argument is given, calls ::gpuDeviceInit which checks if the device is available and if so initializes it. 
+	@see gpuDeviceInit
+	@see gpuGetMaxGflopsDeviceId
+	@param CmdArgDevice the device ID given on the command line, -1 if none is given
+	@returns the device ID of the initialized device
+*/
 inline int findCudaDevice(int CmdArgDevice)
 {
     int devID = CmdArgDevice; 
@@ -195,7 +235,15 @@ inline int findCudaDevice(int CmdArgDevice)
     return devID;
 }
 
-// General check for CUDA GPU SM Capabilities
+/**
+	Checks card for compute capability.
+	Compute capability of device should be greater or equal to the provided compute capability.
+	Device should be initialized before this function is called.
+	@see findCudaDevice
+	@param major_version major compute capability
+	@param minor_version minor compute capability
+	@returns @a true if card supports compute capability, @a false if not
+*/
 inline bool checkCudaCapabilities(int major_version, int minor_version)
 {
     cudaDeviceProp deviceProp;

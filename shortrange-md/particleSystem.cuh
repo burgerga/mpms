@@ -11,7 +11,8 @@
 
 extern "C"
 {
-    void cudaInit(int argc, char **argv);
+    void cudaInit(int cmdArgDevice);
+    void checkDeviceCapabilities(int major, int minor);
 
     void allocateDeviceArray(void **devPtr, int size);
     void freeDeviceArray(void *devPtr);

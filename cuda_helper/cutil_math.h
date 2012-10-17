@@ -9,8 +9,9 @@
  *
  */
 
-/*
-    This file implements common mathematical operations on vector types
+/**
+    @file cutil_math.h
+    @brief This file implements common mathematical operations on vector types
     (float3, float4 etc.) since these are not provided as standard by CUDA.
 
     The syntax is modelled on the Cg standard library.

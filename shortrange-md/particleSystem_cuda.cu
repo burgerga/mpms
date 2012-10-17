@@ -24,6 +24,10 @@ extern "C" {
 		devID = findCudaDevice(devID);
 	}
 
+	bool checkDeviceCapabilities(int major, int minor) {
+		return checkCudaCapabilities(major, minor);
+	}
+
 	void allocateDeviceArray(void **devPtr, size_t size)
 	{
 		//cutilSafeCall(cudaMalloc(devPtr, size));

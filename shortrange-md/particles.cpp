@@ -29,6 +29,7 @@ std::string outdir;
 ParticleSystem *psystem = NULL;
 
 extern "C" void cudaInit(int cmdArgDevice);
+extern "C" bool checkDeviceCapabilities(int major, int minor);
 
 //TODO see if defined multiple times
 inline float frand() {
@@ -68,6 +69,12 @@ int main(int argc, char **argv) {
 	//TODO detect commandline parameter
 	cudaInit(device);
 
+        // If the GPU does not meet SM2.0 capabilities, we will quit
+	int desiredCCMajor = 2;
+	int desiredCCMinor = 0;
+        if (!checkDeviceCapabilities(desiredCCMajor,desiredCCMinor)) {
+		return EXIT_FAILURE;	
+	}
 	
 	//initializing particle system
 	printf("Initializing particle system...\n");
