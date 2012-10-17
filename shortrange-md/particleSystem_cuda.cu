@@ -191,41 +191,9 @@ extern "C" {
 					thrust::device_ptr<uint>(dGridParticleIndex));
 	}
 
-	//TODO replace with thrustReduce
-	float calcVirial(float *vir, uint numParticles) {
-		thrust::device_ptr<float> tvir(vir);
-		return 0.5f*thrust::reduce(tvir, tvir+numParticles);
-	}
-
-	//TODO replace with thrustReduce
-	float calcKinEnergy(float *ke, uint numParticles) {
-		thrust::device_ptr<float> tke(ke);
-		return 0.5f*thrust::reduce(tke, tke+numParticles);
-	}
-
 	float thrustReduce(float *array, uint numParticles) {
 		thrust::device_ptr<float> thrustArray(array);
 		return thrust::reduce(thrustArray,thrustArray + numParticles);
-	}
-
-	//TODO scaleMomentum should use scaleArray
-	void scaleMomentum(float *vel, float ke, uint numParticles, float temperature) {
-		thrust::device_ptr<float4> tvel((float4 *)vel);
-		//calculate instanteneous temperature
-		float instatemp = ke*2/(3*numParticles);
-		//compute scalefactor
-		float scalefactor = sqrtf(temperature/instatemp);
-		//use thrust transform to multiply every particles velocity with the scalefactor in parallel
-		thrust::transform(	
-				//begin and end of the array to transform
-				tvel, tvel + numParticles,
-				/*array to multiply with 
-				(the use of constant_iterator avoids wasting space on a array filled with constant value) */
-				thrust::make_constant_iterator(make_float4(scalefactor)),
-				//the begin of the array in which to store the result (in this case overwrites the old array)
-				tvel,
-				//the functor to call for the transformation, in this case we want to multiply two float4's
-				thrust::multiplies<float4>() );
 	}
 
 	void scaleArray(float *array, float scalefactor, uint length) {
