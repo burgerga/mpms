@@ -94,10 +94,12 @@ clean:
 	rm -f particles *.o
 
 tags: $(shell find . -name '*.[ch]*') $(shell find ../cuda_helper -name '*.[ch]*')
-	 ctags --language-force=c++ --c-kinds=+p $^
+	@echo 'creating tags...'
+	@ctags --language-force=c++ --c-kinds=+p $^
 
 todo: todo.txt
 todo.txt: $(shell find . -name '*.[ch]*') $(shell find ../cuda_helper -name '*.[ch]*')
-	grep -n TODO $^ > todo.txt
+	@echo 'creating todo list...'
+	@grep -n -i todo $^ > todo.txt
 
 .PHONY: all build run clean todo
