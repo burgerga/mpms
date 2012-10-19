@@ -290,9 +290,9 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 	m_kineticEnergy = 0.5f*thrustReduce(m_dKineticEnergy, m_numParticles);
 
 	//scale momentum
-	float instatemp = m_kineticEnergy*2/(3*numParticles);
+	float instatemp = m_kineticEnergy*2/(3*m_numParticles);
 	float scalefactor = sqrtf(m_temperature/instatemp);
-	scaleArray(float *m_dVel, scalefactor, 4*m_numParticles);
+	scaleArray(m_dVel, scalefactor, 4*m_numParticles);
 
 	m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
 	m_pressure += m_pressureCorrection;
