@@ -33,6 +33,7 @@ public:
 	};
 
 	void startMDSimulation(uint equilibration, uint iterations, SimulationMode mode, float deltaTime);
+	void startMCSimulation(uint equilibration, uint iterations, SimulationMode mode, float deltaTime);
 	void MDstep(SimulationMode mode, float deltaTime);
 	void scaleBox(SimulationMode mode, float density, uint numParticles);
 	

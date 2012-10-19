@@ -148,6 +148,53 @@ void ParticleSystem::_finalize() {
 	freeDeviceArray(m_dCellEnd);
 }
 
+void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime) {
+	assert(m_bInitialized);
+
+	//TODO add SimulatioMode
+
+	//TODO temp potential
+	//calculate hash for all particles
+	calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
+
+	//sort particles based on hash
+	sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
+
+	//reorder particle arrays into sorted order and 
+	//find start and end of each cell
+	reorderDataAndFindCellStart(
+		m_dCellStart, m_dCellEnd,
+		m_dSortedPos,
+		m_dGridParticleHash, m_dGridParticleIndex,
+		m_dPos, m_dVel, m_dAcc,
+		m_numParticles, m_numGridCells);
+	potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+	accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
+	cout << "potential energy before: " << m_potentialEnergy << endl;
+
+	for(uint i = 1; i < 10 + 1; ++i) {
+		MDstep(mode, deltaTime);
+	}
+
+	//calculate hash for all particles
+	calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
+
+	//sort particles based on hash
+	sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
+
+	//reorder particle arrays into sorted order and 
+	//find start and end of each cell
+	reorderDataAndFindCellStart(
+		m_dCellStart, m_dCellEnd,
+		m_dSortedPos,
+		m_dGridParticleHash, m_dGridParticleIndex,
+		m_dPos, m_dVel, m_dAcc,
+		m_numParticles, m_numGridCells);
+	potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
+	cout << "potential energy after: " << m_potentialEnergy << endl;
+}
 void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
 	//TODO dirty
@@ -197,24 +244,6 @@ void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, 
 	writeForGL();
 	cout << boost::format("average pressure = %6f with error %6f \n") % (pressureData.mean()) % (pressureData.error()) ;
 
-	//TODO temp potential
-	//calculate hash for all particles
-	calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
-
-	//sort particles based on hash
-	sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
-
-	//reorder particle arrays into sorted order and 
-	//find start and end of each cell
-	reorderDataAndFindCellStart(
-		m_dCellStart, m_dCellEnd,
-		m_dSortedPos,
-		m_dGridParticleHash, m_dGridParticleIndex,
-		m_dPos, m_dVel, m_dAcc,
-		m_numParticles, m_numGridCells);
-	potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
-	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
-	cout << "potential energy: " << m_potentialEnergy << endl;
 
 	//TODO move to function
 	string ofname = "eqnst.txt";
