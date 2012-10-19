@@ -84,7 +84,10 @@ particleSystem.o: particleSystem.cpp particleSystem.h particleSystem.cuh particl
 error_analysis.o: error_analysis.cpp error_analysis.hpp
 	$(GCC) $(CCFLAGS) $(EXTRA_CCFLAGS) $(DFLAGS) $(INCLUDES) -o $@ -c $<
 
-particles: particles.o particleSystem_cu.o particleSystem.o error_analysis.o
+boost_rng.o: boost_rng.cpp boost_rng.hpp
+	$(GCC) $(CCFLAGS) $(EXTRA_CCFLAGS) $(DFLAGS) $(INCLUDES) -o $@ -c $<
+
+particles: particles.o particleSystem_cu.o particleSystem.o error_analysis.o boost_rng.o
 	$(GCC) $(CCFLAGS) -o $@ $+ $(LDFLAGS) $(EXTRA_LDFLAGS)
 
 run: build
