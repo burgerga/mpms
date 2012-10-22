@@ -10,6 +10,7 @@
 #include <string>
 
 #include "particles_kernel.cuh"
+#include "boost_rng.hpp"
 
 class ParticleSystem {
 public:
@@ -66,7 +67,6 @@ public:
 	
 protected: //methods
 	
-	ParticleSystem() {}
 	void _initialize(uint numParticles);
 	void _finalize();
 
@@ -121,6 +121,8 @@ protected: //data
 	float m_potentialEnergy;
 	float m_kineticEnergy;
 	float m_pressure;
+
+	BoostRNG m_rng;
 
 };
 

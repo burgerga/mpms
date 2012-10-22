@@ -44,7 +44,9 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 	m_boxSize(boxSize),
 	m_temperature(temperature),
 	m_outdir(outdir),
-	m_cutoff(cutoff)
+	m_cutoff(cutoff),
+	//TODO set seed
+	m_rng(BoostRNG(0))
 {
 	//create output directory if it doesn't exist
 	if(!bf::is_directory( m_outdir ))
@@ -173,6 +175,8 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
 	cout << "potential energy before: " << m_potentialEnergy << endl;
 
+	float oldPotentialEnergy = m_potentialEnergy;
+
 	for(uint i = 1; i < 10 + 1; ++i) {
 		MDstep(mode, deltaTime);
 	}
@@ -194,6 +198,15 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 	potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
 	cout << "potential energy after: " << m_potentialEnergy << endl;
+
+	float diffPotentialEnergy = m_potentialEnergy - oldPotentialEnergy;
+	//TODO figure out acceptance rule
+	int accept = 1;
+	if(m_rng.uniform() >= expf(-(1/m_temperature)*diffPotentialEnergy)) accept=0;
+	printf("accept = %d",accept);
+	printf("acceptance prob  = %f", expf(-(1/m_temperature)*diffPotentialEnergy));
+
+	
 }
 void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
