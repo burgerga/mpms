@@ -61,6 +61,7 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 	m_params.boxSize = m_boxSize;
 	m_params.temperature = m_temperature;
 	m_params.cutoff = m_cutoff;
+	m_params.potentialCorrection = 4.0f * (powf(1/m_cutoff,12) - powf(1/m_cutoff,6)); //4 * (rc^-12 - rc^-6)
 	
 	m_params.worldOrigin = make_float3(0.0f);
 	//TODO cubic!
@@ -69,6 +70,8 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 
 	m_density = m_numParticles/(m_boxSize.x*m_boxSize.y*m_boxSize.z);
 	m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
+	m_potentialEnergyCorrection = 8.0f/9.0f * M_PI *m_density * (powf(1/m_cutoff,9)-3.0f*powf(1/m_cutoff,3));
+	cout << m_potentialEnergyCorrection << endl;
 
 	_initialize(numParticles);
 }
@@ -172,39 +175,31 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 		m_numParticles, m_numGridCells);
 	potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 	accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
-	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
-	cout << "potential energy before: " << m_potentialEnergy << endl;
 
-	float oldPotentialEnergy = m_potentialEnergy;
+	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
+	m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
+	cout << "potential energy start:\t" << m_potentialEnergy << endl;
+	cout << "kinetic energy start:\t"   << m_kineticEnergy << endl;
+	cout << "total energy start:\t"     << m_potentialEnergy + m_kineticEnergy << endl << endl;
+	float oldTotalEnergy = m_potentialEnergy + m_kineticEnergy;
 
 	for(uint i = 1; i < 10 + 1; ++i) {
 		MDstep(mode, deltaTime);
 	}
 
-	//calculate hash for all particles
-	calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
-
-	//sort particles based on hash
-	sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
-
-	//reorder particle arrays into sorted order and 
-	//find start and end of each cell
-	reorderDataAndFindCellStart(
-		m_dCellStart, m_dCellEnd,
-		m_dSortedPos,
-		m_dGridParticleHash, m_dGridParticleIndex,
-		m_dPos, m_dVel, m_dAcc,
-		m_numParticles, m_numGridCells);
 	potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
-	cout << "potential energy after: " << m_potentialEnergy << endl;
+	m_potentialEnergy += m_numParticles* m_potentialEnergyCorrection;
+	cout << "potential energy:\t" << m_potentialEnergy << endl;
+	cout << "kinetic energy:\t\t"   << m_kineticEnergy << endl;
+	cout << "total energy:\t\t"     << m_potentialEnergy + m_kineticEnergy << endl << endl;
+	float totalEnergy = m_potentialEnergy + m_kineticEnergy;
 
-	float diffPotentialEnergy = m_potentialEnergy - oldPotentialEnergy;
-	//TODO figure out acceptance rule
+	float diffTotalEnergy = totalEnergy - oldTotalEnergy;
 	int accept = 1;
-	if(m_rng.uniform() >= expf(-(1/m_temperature)*diffPotentialEnergy)) accept=0;
-	printf("accept = %d",accept);
-	printf("acceptance prob  = %f", expf(-(1/m_temperature)*diffPotentialEnergy));
+	if(m_rng.uniform() >= expf(-(1/m_temperature)*diffTotalEnergy)) accept=0;
+	printf("accept = %d\n",accept);
+	printf("acceptance prob  = %f\n", expf(-(1/m_temperature)*diffTotalEnergy));
 
 	
 }
@@ -334,7 +329,7 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 	//scale momentum
 	float instatemp = m_kineticEnergy*2/(3*m_numParticles);
 	float scalefactor = sqrtf(m_temperature/instatemp);
-	scaleArray(m_dVel, scalefactor, 4*m_numParticles);
+	//scaleArray(m_dVel, scalefactor, 4*m_numParticles);
 
 	m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
 	m_pressure += m_pressureCorrection;
@@ -356,6 +351,9 @@ void ParticleSystem::scaleBox(SimulationMode mode, float density, uint numPartic
 			//TODO cubic!
 			m_cutoff = boxSize.x /2.0f;
 			m_params.cutoff = m_cutoff;
+			m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
+			m_potentialEnergyCorrection = 8.0f/9.0f * M_PI *m_density * (powf(1/m_cutoff,9)-3.0f*powf(1/m_cutoff,3));
+			m_params.potentialCorrection = 4.0f * (powf(1/m_cutoff,12) - powf(1/m_cutoff,6)); //4 * (rc^-12 - rc^-6)
 			break;
 		}
 		case CELLLIST:
@@ -384,7 +382,6 @@ void ParticleSystem::scaleBox(SimulationMode mode, float density, uint numPartic
 	m_boxSize = boxSize;
 	m_params.boxSize = m_boxSize;
 	m_density = density;
-	m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
 	setParameters(&m_params);
 }
 
@@ -489,11 +486,6 @@ void ParticleSystem::setArray(ParticleArray array, const float *data, int start,
 	}
 }
 
-inline float frand() {
-	//TODO use mersenne twister
-	return rand() / (float) RAND_MAX;
-}
-
 void ParticleSystem::initGrid(uint *size, float spacing, uint numParticles) { 
 	//TODO make right initialization
 
@@ -536,9 +528,9 @@ void ParticleSystem::resetPos(ParticleConfig config) {
 		{
 			int p = 0;
 			for(uint i = 0; i < m_numParticles; ++i) {
-				m_hPos[p++] = frand();
-				m_hPos[p++] = frand();
-				m_hPos[p++] = frand();
+				m_hPos[p++] = m_rng.uniform();
+				m_hPos[p++] = m_rng.uniform();
+				m_hPos[p++] = m_rng.uniform();
 				m_hPos[p++] = 1.0f; //radius
 			}
 			break;
@@ -552,17 +544,17 @@ void ParticleSystem::resetPos(ParticleConfig config) {
 void ParticleSystem::resetVel() {
 	//TODO properly store kinetic energy somewhere
 	float kinEnergy;
-	int p = 0;
 	float sumVel[3] = {0.0f, 0.0f, 0.0f};
 	for(uint i = 0; i < m_numParticles; ++i) {	
-		//TODO change to gaussian
-		m_hVel[p] = frand();
-		sumVel[0] += m_hVel[p++];
-		m_hVel[p] = frand();
-		sumVel[1] += m_hVel[p++];
-		m_hVel[p] = frand();
-		sumVel[2] += m_hVel[p++];
-		m_hVel[p++] = 1.0f;
+		uint ii = 4*i;
+		//TODO see if gaussian can be done faster
+		m_hVel[ii+0] = m_rng.normal();
+		m_hVel[ii+1] = m_rng.normal();
+		m_hVel[ii+2] = m_rng.normal();
+		m_hVel[ii+3] = 1.0f;
+		sumVel[0] += m_hVel[ii+0];
+		sumVel[1] += m_hVel[ii+1];
+		sumVel[2] += m_hVel[ii+2];
 	}
 	//calculate velocity center of mass
 	sumVel[0] /= m_numParticles;
@@ -592,6 +584,8 @@ void ParticleSystem::resetVel() {
 		//TODO this can be done more efficiently I think
 		kinEnergy += m_hVel[ii]*m_hVel[ii]+m_hVel[ii+1]*m_hVel[ii+1]+m_hVel[ii+2]*m_hVel[ii+2];
 	}
+	kinEnergy /= 2.0f;
+	m_kineticEnergy = kinEnergy;
 	setArray( VELOCITY, m_hVel, 0, m_numParticles);
 }
 

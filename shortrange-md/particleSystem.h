@@ -113,6 +113,7 @@ protected: //data
 	std::string m_outdir;
 	float m_cutoff;
 	float m_pressureCorrection;
+	float m_potentialEnergyCorrection;
 	float m_density;
 
 	//variables

@@ -31,14 +31,6 @@ ParticleSystem *psystem = NULL;
 extern "C" void cudaInit(int cmdArgDevice);
 extern "C" bool checkDeviceCapabilities(int major, int minor);
 
-//TODO see if defined multiple times
-inline float frand() {
-	return rand() / (float) RAND_MAX;
-}
-	
-/*
- * MAIN
- */
 int main(int argc, char **argv) {
 	printf("%s Starting...\n",argv[0]);
 	if(argc < 4) {
@@ -108,7 +100,8 @@ int main(int argc, char **argv) {
 	} else { //celllists
 		//TODO temp 
 		psystem->scaleBox(ParticleSystem::CELLLIST,0.6, numParticles);
-		psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
+		//psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
+		psystem->startMCSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
 	}
 	//clean up
 	printf("Cleaning up...\n");

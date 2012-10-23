@@ -20,6 +20,7 @@ struct SimParams
 	uint numBodies;
 	float3 boxSize;
 	float cutoff;
+	float potentialCorrection;
 };
 
 #endif
