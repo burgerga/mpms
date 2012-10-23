@@ -175,39 +175,31 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 		m_numParticles, m_numGridCells);
 	potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 	accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
-	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
-	cout << "potential energy before: " << m_potentialEnergy << endl;
 
-	float oldPotentialEnergy = m_potentialEnergy;
+	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
+	m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
+	cout << "potential energy start:\t" << m_potentialEnergy << endl;
+	cout << "kinetic energy start:\t"   << m_kineticEnergy << endl;
+	cout << "total energy start:\t"     << m_potentialEnergy + m_kineticEnergy << endl << endl;
+	float oldTotalEnergy = m_potentialEnergy + m_kineticEnergy;
 
 	for(uint i = 1; i < 10 + 1; ++i) {
 		MDstep(mode, deltaTime);
 	}
 
-	//calculate hash for all particles
-	calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
-
-	//sort particles based on hash
-	sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
-
-	//reorder particle arrays into sorted order and 
-	//find start and end of each cell
-	reorderDataAndFindCellStart(
-		m_dCellStart, m_dCellEnd,
-		m_dSortedPos,
-		m_dGridParticleHash, m_dGridParticleIndex,
-		m_dPos, m_dVel, m_dAcc,
-		m_numParticles, m_numGridCells);
 	potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
-	cout << "potential energy after: " << m_potentialEnergy << endl;
+	m_potentialEnergy += m_numParticles* m_potentialEnergyCorrection;
+	cout << "potential energy:\t" << m_potentialEnergy << endl;
+	cout << "kinetic energy:\t\t"   << m_kineticEnergy << endl;
+	cout << "total energy:\t\t"     << m_potentialEnergy + m_kineticEnergy << endl << endl;
+	float totalEnergy = m_potentialEnergy + m_kineticEnergy;
 
-	float diffPotentialEnergy = m_potentialEnergy - oldPotentialEnergy;
-	//TODO figure out acceptance rule
+	float diffTotalEnergy = totalEnergy - oldTotalEnergy;
 	int accept = 1;
-	if(m_rng.uniform() >= expf(-(1/m_temperature)*diffPotentialEnergy)) accept=0;
-	printf("accept = %d",accept);
-	printf("acceptance prob  = %f", expf(-(1/m_temperature)*diffPotentialEnergy));
+	if(m_rng.uniform() >= expf(-(1/m_temperature)*diffTotalEnergy)) accept=0;
+	printf("accept = %d\n",accept);
+	printf("acceptance prob  = %f\n", expf(-(1/m_temperature)*diffTotalEnergy));
 
 	
 }
