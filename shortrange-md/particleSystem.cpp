@@ -337,7 +337,7 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 	//scale momentum
 	float instatemp = m_kineticEnergy*2/(3*m_numParticles);
 	float scalefactor = sqrtf(m_temperature/instatemp);
-	scaleArray(m_dVel, scalefactor, 4*m_numParticles);
+	//scaleArray(m_dVel, scalefactor, 4*m_numParticles);
 
 	m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
 	m_pressure += m_pressureCorrection;
@@ -494,11 +494,6 @@ void ParticleSystem::setArray(ParticleArray array, const float *data, int start,
 	}
 }
 
-inline float frand() {
-	//TODO use mersenne twister
-	return rand() / (float) RAND_MAX;
-}
-
 void ParticleSystem::initGrid(uint *size, float spacing, uint numParticles) { 
 	//TODO make right initialization
 
@@ -541,9 +536,9 @@ void ParticleSystem::resetPos(ParticleConfig config) {
 		{
 			int p = 0;
 			for(uint i = 0; i < m_numParticles; ++i) {
-				m_hPos[p++] = frand();
-				m_hPos[p++] = frand();
-				m_hPos[p++] = frand();
+				m_hPos[p++] = m_rng.uniform();
+				m_hPos[p++] = m_rng.uniform();
+				m_hPos[p++] = m_rng.uniform();
 				m_hPos[p++] = 1.0f; //radius
 			}
 			break;
@@ -557,17 +552,17 @@ void ParticleSystem::resetPos(ParticleConfig config) {
 void ParticleSystem::resetVel() {
 	//TODO properly store kinetic energy somewhere
 	float kinEnergy;
-	int p = 0;
 	float sumVel[3] = {0.0f, 0.0f, 0.0f};
 	for(uint i = 0; i < m_numParticles; ++i) {	
-		//TODO change to gaussian
-		m_hVel[p] = frand();
-		sumVel[0] += m_hVel[p++];
-		m_hVel[p] = frand();
-		sumVel[1] += m_hVel[p++];
-		m_hVel[p] = frand();
-		sumVel[2] += m_hVel[p++];
-		m_hVel[p++] = 1.0f;
+		uint ii = 4*i;
+		//TODO see if gaussian can be done faster
+		m_hVel[ii+0] = m_rng.normal();
+		m_hVel[ii+1] = m_rng.normal();
+		m_hVel[ii+2] = m_rng.normal();
+		m_hVel[ii+3] = 1.0f;
+		sumVel[0] += m_hVel[ii+0];
+		sumVel[1] += m_hVel[ii+1];
+		sumVel[2] += m_hVel[ii+2];
 	}
 	//calculate velocity center of mass
 	sumVel[0] /= m_numParticles;
