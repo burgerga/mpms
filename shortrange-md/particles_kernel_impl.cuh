@@ -345,7 +345,7 @@ __device__ float ppPotential(float4 x4_pi, float4 x4_pj){
 	if(r2 > params.cutoff*params.cutoff || r2==0.0f ) return 0.0f; 
 	//if(r2==0.0f || isinf(r2)) return make_float4(0.0f); 
 	float r6i = 1/(r2*r2*r2);
-	return 4*r6i*(r6i-0.25f);
+	return 4*r6i*(r6i-1.0f)-params.potentialCorrection;
 }
 
 __device__ float calculatePotentialCell(int3 gridPos, uint index, float4 pos, float4 *sortedPos, uint *cellStart, uint *cellEnd) {

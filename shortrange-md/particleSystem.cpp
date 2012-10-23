@@ -61,6 +61,7 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 	m_params.boxSize = m_boxSize;
 	m_params.temperature = m_temperature;
 	m_params.cutoff = m_cutoff;
+	m_params.potentialCorrection = 4.0f * (powf(1/m_cutoff,12) - powf(1/m_cutoff,6)); //4 * (rc^-12 - rc^-6)
 	
 	m_params.worldOrigin = make_float3(0.0f);
 	//TODO cubic!
@@ -69,6 +70,8 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 
 	m_density = m_numParticles/(m_boxSize.x*m_boxSize.y*m_boxSize.z);
 	m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
+	m_potentialEnergyCorrection = 8.0f/9.0f * M_PI *m_density * (powf(1/m_cutoff,9)-3.0f*powf(1/m_cutoff,3));
+	cout << m_potentialEnergyCorrection << endl;
 
 	_initialize(numParticles);
 }
@@ -356,6 +359,9 @@ void ParticleSystem::scaleBox(SimulationMode mode, float density, uint numPartic
 			//TODO cubic!
 			m_cutoff = boxSize.x /2.0f;
 			m_params.cutoff = m_cutoff;
+			m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
+			m_potentialEnergyCorrection = 8.0f/9.0f * M_PI *m_density * (powf(1/m_cutoff,9)-3.0f*powf(1/m_cutoff,3));
+			m_params.potentialCorrection = 4.0f * (powf(1/m_cutoff,12) - powf(1/m_cutoff,6)); //4 * (rc^-12 - rc^-6)
 			break;
 		}
 		case CELLLIST:
@@ -384,7 +390,6 @@ void ParticleSystem::scaleBox(SimulationMode mode, float density, uint numPartic
 	m_boxSize = boxSize;
 	m_params.boxSize = m_boxSize;
 	m_density = density;
-	m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
 	setParameters(&m_params);
 }
 
@@ -592,6 +597,8 @@ void ParticleSystem::resetVel() {
 		//TODO this can be done more efficiently I think
 		kinEnergy += m_hVel[ii]*m_hVel[ii]+m_hVel[ii+1]*m_hVel[ii+1]+m_hVel[ii+2]*m_hVel[ii+2];
 	}
+	kinEnergy /= 2.0f;
+	m_kineticEnergy = kinEnergy;
 	setArray( VELOCITY, m_hVel, 0, m_numParticles);
 }
 
