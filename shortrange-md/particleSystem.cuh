@@ -21,6 +21,7 @@ extern "C"
 
     void copyArrayFromDevice(void *host, const void *device, int size);
     void copyArrayToDevice(void *device, const void *host, int offset, int size);
+	void backupArrayDevice(void *dest, const void *source, int size);
 
 
     void setParameters(SimParams *hostParams);

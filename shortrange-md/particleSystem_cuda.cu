@@ -45,6 +45,11 @@ extern "C" {
 		myCudaSafeCall(cudaMemcpy((char *) device + offset, host, size, cudaMemcpyHostToDevice));
 	}
 
+	void backupArrayDevice(void *dest, const void *source, int size){
+		myCudaSafeCall(cudaMemcpy(dest, source, size, cudaMemcpyDeviceToDevice));
+	}
+		
+
 	void copyArrayFromDevice(void* host, const void* device, int size)
 	{ 
 		//cutilSafeCall(cudaMemcpy(host, device, size, cudaMemcpyDeviceToHost));

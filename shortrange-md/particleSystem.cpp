@@ -155,10 +155,15 @@ void ParticleSystem::_finalize() {
 
 void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
+	
+	//add space to store backup of positions
+	float *dPosBackup;
+	int memSize = 4*m_numParticles*sizeof(float)
+	allocateDeviceArray((void **)&m_dPos, memSize);
+	backupArrayDevice(dPosBackup, m_dPos, memSize);
 
 	//TODO add SimulatioMode
 
-	//TODO temp potential
 	//calculate hash for all particles
 	calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
 
@@ -178,9 +183,6 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 
 	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
 	m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
-	////cout << "potential energy start:\t" << m_potentialEnergy << endl;
-	//cout << "kinetic energy start:\t"   << m_kineticEnergy << endl;
-	//cout << "total energy start:\t"     << m_potentialEnergy + m_kineticEnergy << endl << endl;
 	float initTotalEnergy = m_potentialEnergy + m_kineticEnergy;
 	cout << "iter\tPE\t\tKE\t\tTE\t\tdrift" << endl;
 	cout << boost::format("%3d\t%6f\t%6f\t%6f\t%+6f") % 0 % m_potentialEnergy % m_kineticEnergy % initTotalEnergy % 0.0f << endl ;
@@ -190,21 +192,45 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 	for(uint i = 1; i < 3000 + 1; ++i) {
 		MDstep(mode, deltaTime);
 
-	potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
-	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
-	m_potentialEnergy += m_numParticles* m_potentialEnergyCorrection;
-	//cout << "potential energy:\t" << m_potentialEnergy << endl;
-	//cout << "kinetic energy:\t\t"   << m_kineticEnergy << endl;
-	//cout << "total energy:\t\t"     << m_potentialEnergy + m_kineticEnergy << endl << endl;
-	totalEnergy = m_potentialEnergy + m_kineticEnergy;
-	diffTotalEnergy = totalEnergy - initTotalEnergy;
-	cout << boost::format("%3d\t%6f\t%6f\t%6f\t%+6f") % i % m_potentialEnergy % m_kineticEnergy % totalEnergy % diffTotalEnergy << endl ;
+		potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+		m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
+		m_potentialEnergy += m_numParticles* m_potentialEnergyCorrection;
+		totalEnergy = m_potentialEnergy + m_kineticEnergy;
+		diffTotalEnergy = totalEnergy - initTotalEnergy;
+		cout << boost::format("%3d\t%6f\t%6f\t%6f\t%+6f") % i % m_potentialEnergy % m_kineticEnergy % totalEnergy % diffTotalEnergy << endl ;
+		int accept = 1;
+		if(m_rng.uniform() >= expf(-(1/m_temperature)*diffTotalEnergy)) accept=0;
+		printf("accept = %d\n",accept);
+		printf("acceptance prob  = %f\n", expf(-(1/m_temperature)*diffTotalEnergy));
+
+		if(accept == 1){
+			backupArrayDevice(dPosBackup,m_dPos, memSize);
+		} else {
+			backupArrayDevice(m_dPos, dPosBackup, memSize);
+			//calculate hash for all particles
+			calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
+
+			//sort particles based on hash
+			sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
+
+			//reorder particle arrays into sorted order and 
+			//find start and end of each cell
+			reorderDataAndFindCellStart(
+				m_dCellStart, m_dCellEnd,
+				m_dSortedPos,
+				m_dGridParticleHash, m_dGridParticleIndex,
+				m_dPos, m_dVel, m_dAcc,
+				m_numParticles, m_numGridCells);
+			potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+			accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+
+			m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
+			m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
+		}
+		resetVel();	
+			
 	}
 
-	int accept = 1;
-	if(m_rng.uniform() >= expf(-(1/m_temperature)*diffTotalEnergy)) accept=0;
-	printf("accept = %d\n",accept);
-	printf("acceptance prob  = %f\n", expf(-(1/m_temperature)*diffTotalEnergy));
 
 	
 }
