@@ -178,24 +178,29 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 
 	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
 	m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
-	cout << "potential energy start:\t" << m_potentialEnergy << endl;
-	cout << "kinetic energy start:\t"   << m_kineticEnergy << endl;
-	cout << "total energy start:\t"     << m_potentialEnergy + m_kineticEnergy << endl << endl;
-	float oldTotalEnergy = m_potentialEnergy + m_kineticEnergy;
+	////cout << "potential energy start:\t" << m_potentialEnergy << endl;
+	//cout << "kinetic energy start:\t"   << m_kineticEnergy << endl;
+	//cout << "total energy start:\t"     << m_potentialEnergy + m_kineticEnergy << endl << endl;
+	float initTotalEnergy = m_potentialEnergy + m_kineticEnergy;
+	cout << "iter\tPE\t\tKE\t\tTE\t\tdrift" << endl;
+	cout << boost::format("%3d\t%6f\t%6f\t%6f\t%+6f") % 0 % m_potentialEnergy % m_kineticEnergy % initTotalEnergy % 0.0f << endl ;
 
-	for(uint i = 1; i < 10 + 1; ++i) {
+	float totalEnergy;
+	float diffTotalEnergy;
+	for(uint i = 1; i < 3000 + 1; ++i) {
 		MDstep(mode, deltaTime);
-	}
 
 	potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
 	m_potentialEnergy += m_numParticles* m_potentialEnergyCorrection;
-	cout << "potential energy:\t" << m_potentialEnergy << endl;
-	cout << "kinetic energy:\t\t"   << m_kineticEnergy << endl;
-	cout << "total energy:\t\t"     << m_potentialEnergy + m_kineticEnergy << endl << endl;
-	float totalEnergy = m_potentialEnergy + m_kineticEnergy;
+	//cout << "potential energy:\t" << m_potentialEnergy << endl;
+	//cout << "kinetic energy:\t\t"   << m_kineticEnergy << endl;
+	//cout << "total energy:\t\t"     << m_potentialEnergy + m_kineticEnergy << endl << endl;
+	totalEnergy = m_potentialEnergy + m_kineticEnergy;
+	diffTotalEnergy = totalEnergy - initTotalEnergy;
+	cout << boost::format("%3d\t%6f\t%6f\t%6f\t%+6f") % i % m_potentialEnergy % m_kineticEnergy % totalEnergy % diffTotalEnergy << endl ;
+	}
 
-	float diffTotalEnergy = totalEnergy - oldTotalEnergy;
 	int accept = 1;
 	if(m_rng.uniform() >= expf(-(1/m_temperature)*diffTotalEnergy)) accept=0;
 	printf("accept = %d\n",accept);
