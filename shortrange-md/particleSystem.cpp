@@ -191,7 +191,8 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 	float diffTotalEnergy;
 	float diffInitTotalEnergy;
 	float oldTotalEnergy = initTotalEnergy; 
-	for(uint i = 1; i < 10000 + 1; ++i) {
+
+	for(uint i = 1; i < 100 + 1; ++i) {
 		for(uint j = 0; j < 100 + 1; ++j) {
 			MDstep(mode, deltaTime);
 		}
@@ -273,15 +274,15 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 		if(i == 4) cout << "pot " << m_potentialEnergy << endl; 
 
 		//TODO properly set pressure
-		float pressure = 0.486019f;
+		float pressure = 3.028f;
 		accept = 1;
 		if(m_rng.uniform() >= expf(-(1/m_temperature)*diffTotalEnergy- pressure*(dVol) + m_numParticles*logf(nVol/cVol))) accept=0;
 		cout << boost::format("volume move: %+6f\t\t%+6f\t\t%3f\t%d\n") % dVol % diffTotalEnergy % (expf(-(1/m_temperature)*diffTotalEnergy- pressure*(dVol) + m_numParticles*logf(nVol/cVol))) % accept;
 
 		if(accept == 1){
 			backupArrayDevice(dPosBackup,m_dPos, memSize);
-			m_boxSize *= scalefactor;
 			accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+			oldTotalEnergy = totalEnergy;
 			cout << boost::format("density: %f\n") % (m_numParticles/nVol);
 		} else {
 			cout << boost::format("density: %f\n") % (m_numParticles/cVol);
@@ -307,6 +308,7 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 		}
 
 
+	writeForGL();
 
 	}
 
