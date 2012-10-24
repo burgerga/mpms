@@ -99,7 +99,11 @@ int main(int argc, char **argv) {
 		psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::NBODY, deltaTime);
 	} else { //celllists
 		//TODO temp 
-		psystem->scaleBox(ParticleSystem::CELLLIST,0.6, numParticles);
+		float ndensity = 0.6;
+		float3 nboxSize = make_float3(powf(numParticles/ndensity, 1.0f/3.0f));
+		//TODO cubic
+		float scalefactor = nboxSize.x / boxSize.x;
+		psystem->scaleBox(ParticleSystem::CELLLIST, scalefactor, numParticles);
 		//psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
 		psystem->startMCSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
 	}
