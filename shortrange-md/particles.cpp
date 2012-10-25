@@ -11,7 +11,8 @@
 #define NUM_PARTICLES 1000
 #define NUM_EQUILIBRATION 0
 #define NUM_ITER 1000
-#define TIMESTEP 0.003f
+//#define TIMESTEP 0.003f
+#define TIMESTEP 0.1f
 #define DENSITY 0.8f
 #define TEMP 2.0f
 #define OUTDIR "out"
@@ -99,11 +100,11 @@ int main(int argc, char **argv) {
 		psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::NBODY, deltaTime);
 	} else { //celllists
 		//TODO temp 
-		float ndensity = 0.6;
-		float3 nboxSize = make_float3(powf(numParticles/ndensity, 1.0f/3.0f));
+		//float ndensity = 0.6;
+		//float3 nboxSize = make_float3(powf(numParticles/ndensity, 1.0f/3.0f));
 		//TODO cubic
-		float scalefactor = nboxSize.x / boxSize.x;
-		psystem->scaleBox(ParticleSystem::CELLLIST, scalefactor, numParticles);
+		//float scalefactor = nboxSize.x / boxSize.x;
+		//psystem->scaleBox(ParticleSystem::CELLLIST, scalefactor, numParticles);
 		//psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
 		psystem->startMCSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
 	}
