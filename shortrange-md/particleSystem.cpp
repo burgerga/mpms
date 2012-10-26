@@ -197,7 +197,7 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 		cout << "before move " << oldTotalEnergy << endl; 
 		float oldKineticEnergy = m_kineticEnergy;	
 
-		for(uint j = 0; j < 10 + 1; ++j) {
+		for(uint j = 0; j < 100 + 1; ++j) {
 			MDstep(mode, deltaTime);
 		}
 		cout << "pressure " << m_pressure << endl;
@@ -241,21 +241,21 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 		oldTotalEnergy = m_potentialEnergy + m_kineticEnergy;
 		cout << "after move " << oldTotalEnergy << endl; 
 		resetVel();	
-		float instatemp = m_kineticEnergy*2/(3*m_numParticles);
-		float vscalefactor = sqrtf(instatemp/m_temperature);
-		scaleArray(m_dVel, vscalefactor, 4*m_numParticles);
-
+		//float instatemp = m_kineticEnergy*2/(3*m_numParticles);
+		//float vscalefactor = sqrtf(instatemp/m_temperature);
+		//scaleArray(m_dVel, vscalefactor, 4*m_numParticles);
+		oldTotalEnergy = m_potentialEnergy + m_kineticEnergy;
 		cout << "before volume move " << oldTotalEnergy << endl; 
 
 		//volumeMove
 		float cVol, nVol, dVol, scalefactor;
-		cVol = m_boxSize.x * m_boxSize.y * m_boxSize.z;
 		//TODO set proper max
-		float deltaV = 100.0f;
-		dVol = 2*m_rng.uniform()*deltaV - deltaV;
-
-		nVol = cVol + dVol;
-		scalefactor = powf(nVol/cVol,1.0f/3.0f);
+		float deltaV = 0.5f;
+		scalefactor = expf((m_rng.uniform()-0.5f)*deltaV/3.0f);
+		cout << "scalefactor: " << scalefactor << endl;
+		cVol = m_boxSize.x * m_boxSize.y * m_boxSize.z;
+		nVol = cVol*scalefactor*scalefactor*scalefactor;
+		dVol = nVol - cVol;
 
 		// use scalebox!
 		scaleBox(ParticleSystem::CELLLIST,scalefactor,m_numParticles);
@@ -284,11 +284,10 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 		diffTotalEnergy = totalEnergy - oldTotalEnergy;
 
 		//TODO properly set pressure
-		float pressure = 3.028f;
-		//pressure /= 2;
+		float pressure = 1.75f;
 		accept = 1;
 		if(m_rng.uniform() >= expf(-(1/m_temperature)*diffTotalEnergy- pressure*(dVol) + m_numParticles*logf(nVol/cVol))) accept=0;
-		cout << boost::format("volume move: %+6f\t\t%+6f\t\t%3f\t%d\n") % dVol % diffTotalEnergy % (expf(-(1/m_temperature)*diffTotalEnergy- pressure*(dVol) + m_numParticles*logf(nVol/cVol))) % accept;
+		cout << boost::format("volume move: %+6f\t\t%+6f\t\t%3f\t%d\n") % dVol % diffTotalEnergy % (expf(-(1/m_temperature)*diffTotalEnergy- pressure*(dVol) + (m_numParticles+1)*logf(nVol/cVol))) % accept;
 
 		if(accept == 1){
 			backupArrayDevice(dPosBackup,m_dPos, memSize);
@@ -452,9 +451,9 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 	m_kineticEnergy = 0.5f*thrustReduce(m_dKineticEnergy, m_numParticles);
 
 	//scale momentum
-	float instatemp = m_kineticEnergy*2/(3*m_numParticles);
-	float scalefactor = sqrtf(m_temperature/instatemp);
-	scaleArray(m_dVel, scalefactor, 4*m_numParticles);
+	//float instatemp = m_kineticEnergy*2/(3*m_numParticles);
+	////float scalefactor = sqrtf(m_temperature/instatemp);
+	//scaleArray(m_dVel, scalefactor, 4*m_numParticles);
 
 	m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
 	m_pressure += m_pressureCorrection;
@@ -697,6 +696,7 @@ void ParticleSystem::resetVel() {
 		kinEnergy += m_hVel[ii]*m_hVel[ii]+m_hVel[ii+1]*m_hVel[ii+1]+m_hVel[ii+2]*m_hVel[ii+2];
 	}
 	kinEnergy /= 2.0f;
+	/*
 	//compute instanteneous temperature
 	float instaTemp = kinEnergy/m_numParticles * 2.0f / 3.0f;
 	//compute scalefactor needed to get the desired temperature
@@ -711,6 +711,7 @@ void ParticleSystem::resetVel() {
 		kinEnergy += m_hVel[ii]*m_hVel[ii]+m_hVel[ii+1]*m_hVel[ii+1]+m_hVel[ii+2]*m_hVel[ii+2];
 	}
 	kinEnergy /= 2.0f;
+	*/
 	m_kineticEnergy = kinEnergy;
 	setArray( VELOCITY, m_hVel, 0, m_numParticles);
 }

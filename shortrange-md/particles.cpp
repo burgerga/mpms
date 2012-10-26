@@ -11,8 +11,7 @@
 #define NUM_PARTICLES 1000
 #define NUM_EQUILIBRATION 0
 #define NUM_ITER 1000
-//#define TIMESTEP 0.003f
-#define TIMESTEP 0.1f
+#define TIMESTEP 0.003f
 #define DENSITY 0.8f
 #define TEMP 2.0f
 #define OUTDIR "out"
