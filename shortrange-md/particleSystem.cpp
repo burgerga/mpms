@@ -195,7 +195,7 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 	for(uint i = 1; i < 100 + 1; ++i) {
 
 		cout << "before move " << oldTotalEnergy << endl; 
-		
+		float oldKineticEnergy = m_kineticEnergy;	
 
 		for(uint j = 0; j < 10 + 1; ++j) {
 			MDstep(mode, deltaTime);
@@ -233,11 +233,7 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 				m_numParticles, m_numGridCells);
 			potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 			accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
-			//TODO kinetic energy
-			bla
-
-			m_kineticEnergy = 0.5f*thrustReduce(m_dKineticEnergy, m_numParticles);
-
+			m_kineticEnergy = oldKineticEnergy;
 			m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
 			m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
 		}
