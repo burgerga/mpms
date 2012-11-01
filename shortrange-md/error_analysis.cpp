@@ -1,3 +1,9 @@
+/**
+	@file error_analysis.cpp
+	@brief Implementation for the ErrorAnalysis class
+	@see ErrorAnalysis
+	@see error_analysis.hpp
+*/
 #include "error_analysis.hpp"
 
 #include <boost/bind.hpp>
@@ -5,8 +11,6 @@
 #include <algorithm> //for_each
 #include <cmath>
 #include <iostream>
-
-namespace ba = boost::accumulators;
 
 /**
 	Constructor. Sets the correct vector size and initializes counter.
@@ -53,43 +57,54 @@ void ErrorAnalysis::push(double value) {
 }
 
 /**
-	Returns the mean. First checks ErrorAnalysis::done if ErrorAnalysis::bins is processed already.
+	Returns the mean. 
+
+	First checks ErrorAnalysis::done if ErrorAnalysis::bins is processed already.
 	If not, runs ErrorAnalysis::process() first. 
 	@see ErrorAnalysis::process 
 	@returns the average of the pushed values
 */
 double ErrorAnalysis::mean() {
 	if(done == false) process();
-	return ba::mean(acc);
+	return boost::accumulators::mean(acc);
 }
 
 /**
 	Returns the unbiased estimator of the variance.
+
+	The unbiased estimator of the variance (aka the sample variance) is given by @f$s^2 = \frac{N}{N-1} n_2@f$,
+	where @f$N@f$ is equal to ErrorAnalysis::nrBins and @f$n_2 = \frac{1}{N} \sum\limits_{i=1}^{N} (x_i - \bar{x})^2@f$ is the second sample central moment.
+	The second sample central moment can be obtained by calling @c boost::accumulators::variance(arg),
+	where @c arg is the @c boost::accumulators::accumulator_set, in our case ErrorAnalysis::acc.
+
 	First checks ErrorAnalysis::done if ErrorAnalysis::bins is processed already.
 	If not, runs ErrorAnalysis::process() first. 
 	@see ErrorAnalysis::process()
-	@returns the unbiased estimator of the variance of the pushed values
+	@see ErrorAnalysis::acc
+	@returns the unbiased estimator of the variance
 */
 double ErrorAnalysis::variance() {
 	if(done == false) process();
-	//second sample central moment / variance: Sum[(data-Mean[data])^2]/N
 	//return boost::accumulators::variance(acc);
-	//unbiased estimator of the variance: Sum[(data-Mean[data])^2]/(N-1)
-	return ba::variance(acc)*nrBins/(nrBins-1);
+	return boost::accumulators::variance(acc)*nrBins/(nrBins-1);
 }
 
 /**
 	Returns the standard error of the mean using the unbiased estimator of the variance.
-	The standard error is given by @f$\sqrt{\sigma/n}@f$.
+
+	The standard error is given by @f$\sqrt{s^2/N}@f$, 
+	where @f$s^2@f$ is the unbiased estimator of the variance returned by ErrorAnalysis::variance(),
+	and @f$N@f$ is equal to ErrorAnalysis::nrBins.
+
 	First checks ErrorAnalysis::done if ErrorAnalysis::bins is processed already.
 	If not, runs ErrorAnalysis::process() first. 
+	@see ErrorAnalysis::variance()
 	@see ErrorAnalysis::process()
 	@returns the standard error of the mean
 	
 */
 double ErrorAnalysis::error() {
 	if(done == false) process();
-	//return standard error of the mean: Sqrt[variance/nrsamples]
-	return sqrt(variance()/10);
+	return sqrt(variance()/nrBins);
 }
 

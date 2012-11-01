@@ -1,7 +1,8 @@
 /**
 	@file error_analysis.hpp
-	@brief implements the ErrorAnalysis class
+	@brief Interface for the ErrorAnalysis class
 	@see ErrorAnalysis
+	@see error_analysis.cpp
 */
 #pragma once
 #ifndef ERROR_ANALYSIS_H
@@ -13,12 +14,11 @@
 #include <boost/accumulators/statistics/variance.hpp>
 #include <vector>
 
-namespace ba = boost::accumulators;
 
 /**
 	@class ErrorAnalysis
 	@brief class for determining mean and error for a observable.
-	Uses batch means to avoid correlation
+	Uses batch means to avoid autocorrelation effects.
 */
 class ErrorAnalysis {
 private:
@@ -30,10 +30,10 @@ private:
 	std::vector<double> bins; ///< vector of doubles to store the sum of the bins
 	/**
 		The boost accumulator set.
-		Here is where the magic happens
-		@see boost::accumulators::accumulator_set
+		Class that stores samples and can return features, such as mean and variance
+		@see http://www.boost.org/doc/html/boost/accumulators/accumulator_set.html
 	*/
-	ba::accumulator_set< double, features< tag::mean, tag::variance > > acc;
+	boost::accumulators::accumulator_set< double, features< tag::mean, tag::variance > > acc;
 	void process();
 public:
 	ErrorAnalysis(int _nrSamples, int _nrBins = 10);
