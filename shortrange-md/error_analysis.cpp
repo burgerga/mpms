@@ -19,7 +19,7 @@
 */
 ErrorAnalysis::ErrorAnalysis(int _nrSamples, int _nrBins) : nrSamples(_nrSamples) ,nrBins(_nrBins) {
 	if ( nrBins == 1)
-		std::cerr << "error: will not work with 1 bin will only return the mean" << sd::endl;
+		std::cerr << "error: will not work with 1 bin will only return the mean" << std::endl;
 	else if(nrBins < 10) 
 		std::cerr << "warning: number of bins might be too low for error estimate" << std::endl;
 	if(nrSamples % nrBins != 0) {

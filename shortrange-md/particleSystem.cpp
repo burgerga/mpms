@@ -202,7 +202,7 @@ void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, 
 				m_dCellStart, m_dCellEnd,
 				m_dSortedPos,
 				m_dGridParticleHash, m_dGridParticleIndex,
-				m_dPos, m_dVel, m_dAcc,
+				m_dPos,
 				m_numParticles, m_numGridCells);
 			
 			accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);

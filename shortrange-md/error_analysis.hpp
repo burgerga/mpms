@@ -33,7 +33,7 @@ private:
 		Class that stores samples and can return features, such as mean and variance
 		@see http://www.boost.org/doc/html/boost/accumulators/accumulator_set.html
 	*/
-	boost::accumulators::accumulator_set< double, features< tag::mean, tag::variance > > acc;
+	boost::accumulators::accumulator_set< double, boost::accumulators::features< boost::accumulators::tag::mean, boost::accumulators::tag::variance > > acc;
 	void process();
 public:
 	ErrorAnalysis(int _nrSamples, int _nrBins = 10);
