@@ -1,6 +1,10 @@
-/*
- * NVIDIA stuff
- */
+/**
+	@file particleSystem.cpp
+	@brief Implementation of the ParticleSystem class
+	@see particleSystem.hpp
+	@see ParticleSystem
+	@todo use derived classes instead of SimulationMode
+*/
 
 #include "particleSystem.h"
 #include "particleSystem.cuh"
@@ -13,7 +17,6 @@
 #include <fstream> 			//for ofstream
 #include <boost/format.hpp>		//format io
 
-//TODO look for alternatives
 #include <assert.h>
 #include <math.h>
 #include <memory.h>
@@ -25,12 +28,16 @@
 #include <boost/filesystem.hpp> 	//for editing files and directories
 
 #ifndef PI_F
+/// Definition of PI as float
 #define PI_F 3.141592654f
 #endif
 
 using namespace std;
 namespace bf = boost::filesystem;
 
+/**
+	@warning only works for cubic box size
+ */
 ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize, float temperature, string outdir, float cutoff) :
 	m_bInitialized(false),
 	m_numParticles(numParticles),
@@ -55,13 +62,11 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 	//set simulation parameters
 	m_params.gridSize = m_gridSize;
 	m_params.numCells = m_numGridCells;
-	m_params.numBodies = m_numParticles;
 	m_params.boxSize = m_boxSize;
 	m_params.temperature = m_temperature;
 	m_params.cutoff = m_cutoff;
 	
 	m_params.worldOrigin = make_float3(0.0f);
-	//TODO cubic!
 	float cellSize = m_boxSize.x / m_gridSize.x;
 	m_params.cellSize = make_float3(cellSize);
 
@@ -76,6 +81,13 @@ ParticleSystem::~ParticleSystem() {
 	m_numParticles = 0;
 }
 
+/**
+	@brief Initializes particle system.
+	Seeds random number generator, allocates memory for cpu and gpu arrays 
+	and copies ParticleSystem::m_params (instance of SimParams) to constant memory.
+	Finally sets ParticleSystem::m_bInitialized to true
+	@todo change to the boost number generator
+*/
 void ParticleSystem::_initialize(uint numParticles) {
 	assert(!m_bInitialized);
 
@@ -86,7 +98,6 @@ void ParticleSystem::_initialize(uint numParticles) {
 	unsigned int memSize = sizeof(float)*4*m_numParticles;
 
 	//allocate host storage
-	//TODO check if needed
 	m_hPos = new float[m_numParticles*4];
 	m_hVel = new float[m_numParticles*4];
 	m_hAcc = new float[m_numParticles*4];
@@ -121,6 +132,11 @@ void ParticleSystem::_initialize(uint numParticles) {
 	m_bInitialized = true;
 }
 
+/**
+	@brief frees cpu and gpu memory
+	Called by the destructor ParticleSystem::~ParticleSystem().
+	@see ParticleSystem::~ParticleSystem().
+*/
 void ParticleSystem::_finalize() {
 	assert(m_bInitialized);
 	
@@ -146,11 +162,22 @@ void ParticleSystem::_finalize() {
 	freeDeviceArray(m_dCellEnd);
 }
 
-//TODO see if deltaTime can be a parameter
-//TODO include equilibration
+/**
+	@brief The actual MD simulation.
+	For every iteration calls ParticleSystem::MDstep.
+	Before starting calculate initial acceleration.
+	@param[in] equilibrationIter number of equilibration cycles
+	@param[in] iterations number of measurement cycles
+	@param[in] mode simulation mode (nbody or celllists)
+	@param[in] deltaTime timestep to be used in the discretization
+	@see ParticleSystem::MDstep
+	@todo see if timestep can be included in SimParam
+	@todo remove temporary hack for timing
+	@todo include parameter to set number of output files
+	@todo maybe make the acceleration a virtual function
+*/
 void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
-	//TODO dirty
 	//assert(iterations == 1000);
 	//writeForGL();
 	switch(mode) {
@@ -191,7 +218,6 @@ void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, 
 		MDstep(mode, deltaTime);
 		if(i > equilibrationIter) pressureData.push(m_pressure);
 		if(totalIter <10 || i%(totalIter/10) == 0) printf("%i/%i\n", i, totalIter);
-		//TODO make logic for output
 		//writeForGL();
 	}
 	writeForGL();
@@ -207,11 +233,31 @@ void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, 
 	} else
 		cerr << "error: could not open file " << ofname << endl ;
 }
-
+/**
+	@brief Does one MD step.
+	One MD step consists of the following:
+	-# First Verlet Integration step ::integrateSystem1
+	-# Compute Acceleration:
+		- If @p mode is @c NBODY, runs ::accelerateNBody
+		- If @p mode is @c CELLLIST, runs:
+			-# calculate hash ::calcHash
+			-# sort particles based on hash ::sortParticles
+			-# reorder data into sorted order and determine cell begin and end ::reorderDataAndFindCellStart
+			-# actual acceleration computation with ::accelerateCelllists
+	-# Second Verlet Integration step ::integrateSystem2
+	-# Calculate virial ::calcVirial
+	-# Calculate kinetic energy ::calcKinEnergy
+	-# Calculate pressure and apply correction
+	-# Scale momenta ::scaleMomentum
+	.
+	@param[in] mode nbody or celllist approach
+	@param[in] deltaTime timestep
+	@todo remove dirty hack for timing
+	@todo check linking in doxygen
+*/
 void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
 
-	//TODO very dirty
 	//static EventTimer *cet = new EventTimer(); 
 	//static ErrorAnalysis *acctime = new ErrorAnalysis(1000);
 	//static int count = 0;
@@ -219,7 +265,6 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 	//integrate1
 	integrateSystem1( m_dPos, m_dVel, m_dAcc, deltaTime, m_boxSize, m_numParticles );
 
-	//TODO remove
 	//cet->start();
 	//compute acceleration
 	switch(mode) {
@@ -240,17 +285,15 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 			//find start and end of each cell
 			reorderDataAndFindCellStart(
 				m_dCellStart, m_dCellEnd,
-				//TODO remove uneccesary sorting
 				m_dSortedPos,
 				m_dGridParticleHash, m_dGridParticleIndex,
-				m_dPos, m_dVel, m_dAcc,
+				m_dPos,
 				m_numParticles, m_numGridCells);
 			
 			accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 
 		}
 	}
-	//TODO remove
 	//cet->stop();
 	//acctime->push(cet->elapsed());
 	//count++;
@@ -264,7 +307,6 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 	integrateSystem2( m_dVel, m_dAcc, m_dKineticEnergy, deltaTime, m_numParticles );
 
 	//measure virial
-	//TODO proper variable
 	m_virial = calcVirial(m_dVirial, m_numParticles);
 
 	//measuring
@@ -279,6 +321,9 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 
 }
 
+/**
+	@brief Dumps grid information to cpu and prints to screen
+*/
 void ParticleSystem::dumpGrid() {
 	//dump grid information
 	copyArrayFromDevice(m_hCellStart, m_dCellStart, m_numGridCells*sizeof(uint));
@@ -296,6 +341,11 @@ void ParticleSystem::dumpGrid() {
 	printf("maximum particles per cell = %d\n", maxCellSize);
 }
 
+/**
+	@brief Dumps particle information to cpu and prints to screen
+	@param[in] start first particle to dump
+	@param[in] count number of particles to dump
+*/
 void ParticleSystem::dumpParticles(uint start, uint count) {
 	//debug
 	copyArrayFromDevice(m_hPos, m_dPos, count*4*sizeof(float));
@@ -311,6 +361,9 @@ void ParticleSystem::dumpParticles(uint start, uint count) {
 	}
 }
 
+/**
+	@brief Copies particle positions and prints them for use in franks opengl.
+*/
 void ParticleSystem::writeForGL() {
 	copyArrayFromDevice(m_hPos, m_dPos, m_numParticles*4*sizeof(float));
 	static bool first = true;
@@ -337,6 +390,11 @@ void ParticleSystem::writeForGL() {
 		cerr << "error: could not open file " << ofname << endl ;
 }
 
+/**
+	@brief Copies array from the gpu to the cpu
+	@param[in] array which array to copy
+	@returns pointer to data on cpu
+*/
 float *ParticleSystem::getArray(ParticleArray array) {
 	assert(m_bInitialized);
 
@@ -363,6 +421,13 @@ float *ParticleSystem::getArray(ParticleArray array) {
 	return hdata;
 }
 
+/**
+	@brief Copies array from the cpu to the gpu
+	@param[in] array which array to copy
+	@param[in] data pointer to data on cpu
+	@param[in] start first particle to copy
+	@param[in] count number of particles to copy
+*/
 void ParticleSystem::setArray(ParticleArray array, const float *data, int start, int count) {
 	assert(m_bInitialized);
 
@@ -380,26 +445,38 @@ void ParticleSystem::setArray(ParticleArray array, const float *data, int start,
 	}
 }
 
+/**
+	@brief return random float
+	@todo use boost rng
+*/
 inline float frand() {
-	//TODO use mersenne twister
 	return rand() / (float) RAND_MAX;
 }
 
+/**
+	@brief initializes position and velocity data
+	Called from ParticleSystem::resetPos
+	@param[in] size the size of the particle grid
+	@param[in] spacing spacing between the particles
+	@param[in] numParticles number of particles
+	@todo use m_numParticles instead
+	@todo remove spacing?
+	@todo use gaussian for velocities
+	@todo check if pos[i*4+3] = radius is important
+	@warning cubic box/grid assumed
+	@see ParticleSystem::resetPos
+*/
 void ParticleSystem::initGrid(uint *size, float spacing, uint numParticles) { 
-	//TODO make right initialization
-
 	for(uint z = 0; z<size[2]; ++z) {
 		for(uint y = 0; y<size[1]; ++y) {
 			for(uint x = 0; x<size[0]; ++x) {
 				uint i = (z*size[1]*size[0]) + (y*size[0]) + x;
 				if(i < numParticles) {
-					//TODO see proper spacings
 					m_hPos[i*4+0] = spacing * (x+0.5f);	
 					m_hPos[i*4+1] = spacing * (y+0.5f);	
 					m_hPos[i*4+2] = spacing * (z+0.5f);	
-					m_hPos[i*4+3] = 1.0f; //TODO is radius!
+					m_hPos[i*4+3] = 1.0f;
 
-					//TODO use gausssian
 					m_hVel[i*4+0] = 0.0f;	
 					m_hVel[i*4+1] = 0.0f;	
 					m_hVel[i*4+2] = 0.0f;	
@@ -410,6 +487,15 @@ void ParticleSystem::initGrid(uint *size, float spacing, uint numParticles) {
 	}
 }
 
+/**
+	@brief Resets particle positions.
+	If @p config is @c CONFIG_GRID call ParticleSystem::initGrid.
+	Also calls ParticleSystem::resetVel.
+	@param[in] config random or on a grid
+	@see ParticleSystem::initGrid
+	@see ParticleSystem::resetVel
+	@todo use boost rng
+*/
 void ParticleSystem::resetPos(ParticleConfig config) {
 	switch(config) {
 		default:
@@ -440,8 +526,14 @@ void ParticleSystem::resetPos(ParticleConfig config) {
 	
 }
 
+/** 
+	@brief resets velocity.
+	Uses uniform random number generator, then sets velocity center of mass to zero and scales to the right temperature.
+	@todo use boost rng
+	@todo use gaussian with temperature
+	@todo update kinetic energy and instatemp properly
+*/
 void ParticleSystem::resetVel() {
-	//TODO properly store kinetic energy somewhere
 	float kinEnergy;
 	int p = 0;
 	float sumVel[3] = {0.0f, 0.0f, 0.0f};

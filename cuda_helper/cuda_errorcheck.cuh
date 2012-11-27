@@ -14,7 +14,15 @@
 #include <cstdlib> //for EXIT_FAILURE
 #include <cstdio>
 
+/** 
+	@brief nice wrapper for ::__myCudaSafeCall
+	@param[in] err the error that is thrown
+*/
 #define myCudaSafeCall( err ) __myCudaSafeCall( err, __FILE__, __LINE__ )
+
+/** 
+	@brief nice wrapper for ::__myCudaCheckError
+*/
 #define myCudaCheckError()    __myCudaCheckError( __FILE__, __LINE__ )
 
 /**

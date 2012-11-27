@@ -1,6 +1,8 @@
-/*
- * 'Borrowed' from cuda particles sample
- * Copyright NVIDIA
+/**
+ *	@file particleSystem.h
+ *	@brief Interface for the ParticleSystem class.
+ *	@see ParticleSystem
+ *	@see particleSystem.cpp
  */
 #pragma once
 #ifndef __PARTICLESYSTEM_H__
@@ -11,25 +13,34 @@
 
 #include "particles_kernel.cuh"
 
+/**
+ *	@brief Class that contains the particle system and methods to update it.
+ *	Stores the current state of the particle system and defines the function that can update it
+ */
 class ParticleSystem {
 public:
+	/// Constructor
 	ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize, float temperature, std::string outdir, float cutoff);
+	/// Destructor
 	~ParticleSystem();
 
+	/// enum for the initial particle placement
 	enum ParticleConfig {
-		CONFIG_RANDOM,
-		CONFIG_GRID,
+		CONFIG_RANDOM, ///< particles are placed in the box randomly
+		CONFIG_GRID, ///< particles are placed on a grid
 	};
 
+	/// enum to select the right array
 	enum ParticleArray {
-		POSITION,
-		VELOCITY,
-		ACCELERATION,
+		POSITION, ///< select position array
+		VELOCITY, ///< select velocity array
+		ACCELERATION, ///< select acceleration array
 	};
 
+	/// enum to set the simulation mode
 	enum SimulationMode {
-		NBODY,
-		CELLLIST,
+		NBODY, ///< use nbody approach
+		CELLLIST, ///< use celllist approach
 	};
 
 	void startMDSimulation(uint equilibration, uint iterations, SimulationMode mode, float deltaTime);
@@ -41,6 +52,7 @@ public:
 	float *getArray(ParticleArray array);
 	void setArray(ParticleArray array, const float *data, int start, int count);
 	
+	/// returns the number of particles
 	int getNumParticles() const {
 		return m_numParticles;
 	}
@@ -49,22 +61,23 @@ public:
 	void dumpParticles(uint start, uint count);
 	void writeForGL();
 	
+	/// returns the grid size
 	uint3 getGridSize() {
 		return m_params.gridSize;
 	}
 	
-	//not sure
+	/// returns the origin of the simulation box
 	float3 getWorldOrigin() {
 		return m_params.worldOrigin;
 	}
 	
+	/// returns the cell size
 	float3 getCellSize() {
 		return m_params.cellSize;
 	}
 	
 protected: //methods
 	
-	ParticleSystem() {}
 	void _initialize(uint numParticles);
 	void _finalize();
 
@@ -72,51 +85,73 @@ protected: //methods
 
 protected: //data
 	
-	bool m_bInitialized;
-	uint m_numParticles;
+	bool m_bInitialized; ///< bool to see if system is initialized
+	uint m_numParticles; ///< number of particles
 
-	//CPU Data
-	float *m_hPos;
-	float *m_hVel;
-	float *m_hAcc;
+	/**
+	 *	@name CPU data for particles
+	 */
+	//@{
+	float *m_hPos; ///< position
+	float *m_hVel; ///< velocity
+	float *m_hAcc; ///< acceleration
+	//@}
 	
-	//CPU Data (for dumping)
-	uint *m_hParticleHash;
-	uint *m_hCellStart;
-	uint *m_hCellEnd;
+	/**
+	 *	@name GPU data for particles
+	 */
+	//@{
+	float *m_dPos; ///<  position
+	float *m_dSortedPos; ///< sorted positions
+	float *m_dVel; ///<  velocity
+	float *m_dAcc; ///<  acceleration
+	float *m_dKineticEnergy; ///< kinetic energy contributions
+	float *m_dVirial; ///< virial contributions
+	//@}
 
-	//GPU data
-	float *m_dPos;
-	float *m_dVel;
-	float *m_dAcc;
+	/**
+	 *	@name GPU grid Data (for sorting)
+	 */
+	//@{
+	uint *m_dGridParticleHash; 	///< grid hashes
+	uint *m_dGridParticleIndex; 	///< grid indeces
+	uint *m_dCellStart; 		///< starting particles for cells
+	uint *m_dCellEnd; 		///< ending particles for cells
+	//@}
 
-	float *m_dSortedPos;
+	/**
+	 *	@name CPU grid Data for dumping (error checking)
+	 */
+	//@{
+	uint *m_hParticleHash; 	///< grid hashes 
+	uint *m_hCellStart;	///< starting particles for cells
+	uint *m_hCellEnd;  	///< ending particles for cells
 
-	float *m_dKineticEnergy; 
-	float *m_dVirial;
 
-	//grid data for sorting method
-	uint *m_dGridParticleHash;
-	uint *m_dGridParticleIndex;
-	uint *m_dCellStart;
-	uint *m_dCellEnd;
+	/**
+	 *	@name Parameters
+	 */
+	//@{
+	SimParams m_params; ///< cpu instance of ::SimParams, to be put in constant memory
+	uint3 m_gridSize; ///< size of grid
+	float3 m_boxSize; ///< size of simulation box
+	uint m_numGridCells; ///< number of cells in the grid
+	float m_temperature; ///< temperature of simulation
+	std::string m_outdir; ///< directory to write output to
+	float m_cutoff; ///< cutoff radius
+	float m_pressureCorrection; ///< correction for the pressure when using cutoff
+	float m_density; ///< number density of the system
+	//@}
 
-	//params
-	SimParams m_params;
-	uint3 m_gridSize;
-	float3 m_boxSize;
-	uint m_numGridCells;
-	float m_temperature;
-	std::string m_outdir;
-	float m_cutoff;
-	float m_pressureCorrection;
-	float m_density;
-
-	//variables
-	float m_instantTemperature;
-	float m_virial;
-	float m_kineticEnergy;
-	float m_pressure;
+	/**
+	 *	@name Variables
+	 */
+	//@{
+	float m_instantTemperature; ///< instantenuous temperature
+	float m_virial; ///< virial of the system
+	float m_kineticEnergy; ///< kinetic energy of the system
+	float m_pressure; ///< temperature of the system
+	//@}
 
 };
 

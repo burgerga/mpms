@@ -1,13 +1,8 @@
-/*
- * Copyright 1993-2012 NVIDIA Corporation.  All rights reserved.
- *
- * Please refer to the NVIDIA end user license agreement (EULA) associated
- * with this source code for terms and conditions that govern your use of
- * this software. Any use, reproduction, disclosure, or distribution of
- * this software and related documentation outside the terms of the EULA
- * is strictly prohibited.
- *
- */
+/**
+	@file particleSystem.cuh
+	@brief Extern declaration of function in particleSystem_cuda.cu so that they can be called from the ParticleSystem class.
+	@see particleSystem_cuda.cu
+*/
 
 extern "C"
 {
@@ -16,8 +11,6 @@ extern "C"
 
     void allocateDeviceArray(void **devPtr, int size);
     void freeDeviceArray(void *devPtr);
-
-    void threadSync();
 
     void copyArrayFromDevice(void *host, const void *device, int size);
     void copyArrayToDevice(void *device, const void *host, int offset, int size);
@@ -53,8 +46,6 @@ extern "C"
                                      uint  *gridParticleHash,
                                      uint  *gridParticleIndex,
                                      float *oldPos,
-                                     float *oldVel,
-                                     float *oldAcc,
                                      uint   numParticles,
                                      uint   numCells);
 

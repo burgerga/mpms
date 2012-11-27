@@ -14,8 +14,8 @@
 
 /**
 	Constructor. Sets the correct vector size and initializes counter.
-	\param _nrSamples the total number of samples
-	\param _nrBins the number of bins to use, a minimum of 10 is recommended
+	@param _nrSamples the total number of samples
+	@param _nrBins the number of bins to use, a minimum of 10 is recommended
 */
 ErrorAnalysis::ErrorAnalysis(int _nrSamples, int _nrBins) : nrSamples(_nrSamples) ,nrBins(_nrBins) {
 	if ( nrBins == 1)
