@@ -180,10 +180,16 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 		m_numParticles, m_numGridCells);
 	potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 	accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+	m_virial = 0.5f*thrustReduce(m_dVirial, m_numParticles);
+
+	m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
+	m_pressure += m_pressureCorrection;
+	double oldPressure = m_pressure;
 
 	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
 	m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
 	float initTotalEnergy = m_potentialEnergy + m_kineticEnergy;
+
 	cout << "iter\tPE\t\tKE\t\tTE\t\tdrift" << endl;
 	cout << boost::format("%3d\t%6f\t%6f\t%6f\t%+6f") % 0 % m_potentialEnergy % m_kineticEnergy % initTotalEnergy % 0.0f << endl ;
 
@@ -192,15 +198,25 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 	float diffInitTotalEnergy;
 	float oldTotalEnergy = initTotalEnergy; 
 
-	for(uint i = 1; i < 100 + 1; ++i) {
+	uint initc = 5000;
+	uint tempiter = 10000;
+	ErrorAnalysis pressureData(tempiter);
 
-		cout << "before move " << oldTotalEnergy << endl; 
-		float oldKineticEnergy = m_kineticEnergy;	
+	for(uint i = 1; i < initc + tempiter + 1; ++i) {
 
-		for(uint j = 0; j < 100 + 1; ++j) {
-			MDstep(mode, deltaTime);
+		//set new velocity here
+		resetVel(); //kinetic energy should be set here
+		double oldKineticEnergy = m_kineticEnergy;
+		potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+		m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
+		m_potentialEnergy += m_numParticles* m_potentialEnergyCorrection;
+		totalEnergy = m_potentialEnergy + m_kineticEnergy;
+		oldTotalEnergy = totalEnergy;
+		cout << "before move " << totalEnergy << endl; 
+
+		for(uint j = 0; j < 10 + 1; ++j) {
+			MDstep(mode, deltaTime); //potential not set here, virial set here!
 		}
-		cout << "pressure " << m_pressure << endl;
 
 		potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 		m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
@@ -214,7 +230,9 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 		cout << boost::format("move: %+6f\t\t%3f\t%d\n") % diffTotalEnergy % (expf(-(1/m_temperature)*diffTotalEnergy)) % accept;
 
 		if(accept == 1){
+			//see if can be done faster
 			backupArrayDevice(dPosBackup,m_dPos, memSize);
+			oldPressure = m_pressure;
 		} else {
 			backupArrayDevice(m_dPos, dPosBackup, memSize);
 			//calculate hash for all particles
@@ -232,19 +250,31 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 				m_dPos, m_dVel, m_dAcc,
 				m_numParticles, m_numGridCells);
 			potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
-			accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
-			m_kineticEnergy = oldKineticEnergy;
 			m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
 			m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
+
+			accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+			//get right virial back for pressure
+			m_virial = 0.5f*thrustReduce(m_dVirial, m_numParticles);
+
+			m_kineticEnergy = oldKineticEnergy;
+
+			m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
+			m_pressure += m_pressureCorrection;
+			m_pressure = oldPressure;
 		}
+		cout << "pressure " << m_pressure << endl;
+		if(i > initc) pressureData.push(m_pressure);
+
 		cout << m_potentialEnergy << endl;
 		oldTotalEnergy = m_potentialEnergy + m_kineticEnergy;
 		cout << "after move " << oldTotalEnergy << endl; 
-		resetVel();	
 		//float instatemp = m_kineticEnergy*2/(3*m_numParticles);
 		//float vscalefactor = sqrtf(instatemp/m_temperature);
 		//scaleArray(m_dVel, vscalefactor, 4*m_numParticles);
 		oldTotalEnergy = m_potentialEnergy + m_kineticEnergy;
+	
+		/*
 		cout << "before volume move " << oldTotalEnergy << endl; 
 
 		//volumeMove
@@ -319,10 +349,12 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 
 		float afterVE = m_potentialEnergy + m_kineticEnergy;
 		cout << "after volume move " << afterVE << endl; 
-
+		*/
+		
 	writeForGL();
 
 	}
+	cout << boost::format("average pressure = %6f with error %6f \n") % (pressureData.mean()) % (pressureData.error()) ;
 
 
 	
@@ -696,7 +728,6 @@ void ParticleSystem::resetVel() {
 		kinEnergy += m_hVel[ii]*m_hVel[ii]+m_hVel[ii+1]*m_hVel[ii+1]+m_hVel[ii+2]*m_hVel[ii+2];
 	}
 	kinEnergy /= 2.0f;
-	/*
 	//compute instanteneous temperature
 	float instaTemp = kinEnergy/m_numParticles * 2.0f / 3.0f;
 	//compute scalefactor needed to get the desired temperature
@@ -711,8 +742,8 @@ void ParticleSystem::resetVel() {
 		kinEnergy += m_hVel[ii]*m_hVel[ii]+m_hVel[ii+1]*m_hVel[ii+1]+m_hVel[ii+2]*m_hVel[ii+2];
 	}
 	kinEnergy /= 2.0f;
-	*/
 	m_kineticEnergy = kinEnergy;
+	//copy velocity to cuda
 	setArray( VELOCITY, m_hVel, 0, m_numParticles);
 }
 
