@@ -204,7 +204,7 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 		m_dCellStart, m_dCellEnd,
 		m_dSortedPos,
 		m_dGridParticleHash, m_dGridParticleIndex,
-		m_dPos, m_dVel, m_dAcc,
+		m_dPos,
 		m_numParticles, m_numGridCells);
 	potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 	accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
@@ -275,7 +275,7 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 				m_dCellStart, m_dCellEnd,
 				m_dSortedPos,
 				m_dGridParticleHash, m_dGridParticleIndex,
-				m_dPos, m_dVel, m_dAcc,
+				m_dPos,
 				m_numParticles, m_numGridCells);
 			potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 			m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
@@ -840,7 +840,6 @@ void ParticleSystem::resetVel() {
 		kinEnergy += m_hVel[ii]*m_hVel[ii]+m_hVel[ii+1]*m_hVel[ii+1]+m_hVel[ii+2]*m_hVel[ii+2];
 	}
 	kinEnergy /= 2.0f;
-	/*
 	//compute instantaneous temperature
 	float instaTemp = kinEnergy/m_numParticles * 2.0f / 3.0f;
 	//compute scalefactor needed to get the desired temperature

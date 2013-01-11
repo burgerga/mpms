@@ -179,7 +179,7 @@ extern "C" {
 	*/
 	void integrateSystem1(	float *pos, float *vel, float *acc, float deltaTime, float3 boxSize, uint numParticles) {
 		//construct the functor
-		VelocityVerlet1_functor integrate1_op(deltaTime, boxSize);
+		integrate1_functor integrate1_op(deltaTime, boxSize);
 		//wrap raw pointer to thrust::device_ptr
 		thrust::device_ptr<float4> d_pos4((float4 *) pos);
 		thrust::device_ptr<float4> d_vel4((float4 *) vel);

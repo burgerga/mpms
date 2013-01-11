@@ -1,9 +1,6 @@
 #!/bin/bash
-fname=eqnst.txt
-rm $fname
-echo `date`
 for i in {1..10}
 do
-	./particles 0 `expr "0.1*$i" | bc`
+	echo "running $i"
+	./particles 0 `expr "0.1*$i" | bc` 1024 > out${i}.log
 done
-echo `date`

@@ -159,13 +159,6 @@ protected: //data
 	float m_pressure; ///< temperature of the system
 	//@}
 
-	//variables
-	float m_instantTemperature;
-	float m_virial;
-	float m_potentialEnergy;
-	float m_kineticEnergy;
-	float m_pressure;
-
 	BoostRNG m_rng;
 
 };
