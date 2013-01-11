@@ -1,4 +1,9 @@
-//TODO see if includes are really neccessary
+
+/**
+	@file particles.cpp
+	@brief The main program.
+	Here the ParticleSystem is instantiated and ran.
+*/
 #include <stdlib.h>
 #include <cstdlib>
 #include <cstdio>
@@ -7,7 +12,10 @@
 #include "particleSystem.h"
 #include "../cuda_helper/cutil_math.h"
 
-//TODO read in parameters
+/**
+	@name Default parameters
+	@{
+*/
 #define NUM_PARTICLES 1000
 #define NUM_EQUILIBRATION 0
 #define NUM_ITER 1000
@@ -16,7 +24,12 @@
 #define TEMP 2.0f
 #define OUTDIR "out"
 #define CUTOFF 2.5
+/**@}*/
 
+/**
+	@name Parameters used to instantiate ParticleSystem
+	@{
+*/
 uint numParticles;
 int numEquilibrations; 
 int numIterations;
@@ -25,12 +38,29 @@ float density;
 float temperature;
 float cutoff;
 std::string outdir;
+/**@}*/
 
+///The particle system
 ParticleSystem *psystem = NULL;
 
 extern "C" void cudaInit(int cmdArgDevice);
 extern "C" bool checkDeviceCapabilities(int major, int minor);
 
+/**
+	@brief random number generator
+	@returns uniform random number between 0,1 as float
+	@todo replace by boost rng
+*/
+inline float frand() {
+	return rand() / (float) RAND_MAX;
+}
+	
+/**
+ 	@brief main function, what's there to say ;)
+	Checks if CUDA device is present and has the right compute capabilities (>= 2.0).
+	Instantiates ParticleSystem and runs simulation.
+	@todo use boost::program_options for neat parameter parsing
+ */
 int main(int argc, char **argv) {
 	printf("%s Starting...\n",argv[0]);
 	if(argc < 4) {
@@ -39,7 +69,6 @@ int main(int argc, char **argv) {
 	}
 
 	numParticles = NUM_PARTICLES;
-	//TODO set appropiately
 	numEquilibrations = NUM_EQUILIBRATION;
 	numIterations = NUM_ITER;
 	deltaTime = TIMESTEP;
@@ -51,14 +80,12 @@ int main(int argc, char **argv) {
 	bool bNbody = false;
 	int device = -1;
 
-	//TODO more dirty
 	device = atoi(argv[1]);
 	density = atof(argv[2]);
 	numParticles = atoi(argv[3]);
 
 	//setup cuda device
 	printf("Initializing CUDA...\n");
-	//TODO detect commandline parameter
 	cudaInit(device);
 
         // If the GPU does not meet SM2.0 capabilities, we will quit
