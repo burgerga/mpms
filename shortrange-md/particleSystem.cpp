@@ -96,9 +96,6 @@ ParticleSystem::~ParticleSystem() {
 void ParticleSystem::_initialize(uint numParticles) {
 	assert(!m_bInitialized);
 
-	//TODO seed random number generator
-	srand(1973);
-
 	m_numParticles = numParticles;
 	unsigned int memSize = sizeof(float)*4*m_numParticles;
 
@@ -180,6 +177,7 @@ void ParticleSystem::_finalize() {
 	@todo see if timestep can be included in SimParam
 	@todo include parameter to set number of output files
 	@todo maybe make the acceleration a virtual function
+	@todo add simulationmode
 */
 void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
@@ -189,8 +187,6 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 	int memSize = 4*m_numParticles*sizeof(float);
 	allocateDeviceArray((void **)&dPosBackup, memSize);
 	backupArrayDevice(dPosBackup, m_dPos, memSize);
-
-	//TODO add SimulatioMode
 
 	//calculate hash for all particles
 	calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
@@ -226,11 +222,9 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 	float diffInitTotalEnergy;
 	float oldTotalEnergy = initTotalEnergy; 
 
-	uint initc = 5000;
-	uint tempiter = 10000;
-	ErrorAnalysis pressureData(tempiter);
-
-	for(uint i = 1; i < initc + tempiter + 1; ++i) {
+	uint totalIter = equilibrationIter + iterations;
+	ErrorAnalysis pressureData(iterations);
+	for(uint i = 1; i < totalIter + 1; ++i) {
 
 		//set new velocity here
 		resetVel(); //kinetic energy should be set here
@@ -277,6 +271,8 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 				m_dGridParticleHash, m_dGridParticleIndex,
 				m_dPos,
 				m_numParticles, m_numGridCells);
+
+	//REPLACE
 			potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 			m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
 			m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
@@ -292,7 +288,7 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 			m_pressure = oldPressure;
 		}
 		cout << "pressure " << m_pressure << endl;
-		if(i > initc) pressureData.push(m_pressure);
+		if(i > equilibrationIter) pressureData.push(m_pressure);
 
 		cout << m_potentialEnergy << endl;
 		oldTotalEnergy = m_potentialEnergy + m_kineticEnergy;
@@ -721,14 +717,6 @@ void ParticleSystem::setArray(ParticleArray array, const float *data, int start,
 			copyArrayToDevice(m_dAcc, data, start*4*sizeof(float), count*4*sizeof(float));
 			break;
 	}
-}
-
-/**
-	@brief return random float
-	@todo use boost rng
-*/
-inline float frand() {
-	return rand() / (float) RAND_MAX;
 }
 
 /**
