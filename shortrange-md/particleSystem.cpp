@@ -51,7 +51,9 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 	m_boxSize(boxSize),
 	m_temperature(temperature),
 	m_outdir(outdir),
-	m_cutoff(cutoff)
+	m_cutoff(cutoff),
+	//TODO set seed
+	m_rng(BoostRNG(0))
 {
 	//create output directory if it doesn't exist
 	if(!bf::is_directory( m_outdir ))
@@ -65,6 +67,7 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 	m_params.boxSize = m_boxSize;
 	m_params.temperature = m_temperature;
 	m_params.cutoff = m_cutoff;
+	m_params.potentialCorrection = 4.0f * (powf(1/m_cutoff,12) - powf(1/m_cutoff,6)); //4 * (rc^-12 - rc^-6)
 	
 	m_params.worldOrigin = make_float3(0.0f);
 	float cellSize = m_boxSize.x / m_gridSize.x;
@@ -72,6 +75,8 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 
 	m_density = m_numParticles/(m_boxSize.x*m_boxSize.y*m_boxSize.z);
 	m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
+	m_potentialEnergyCorrection = 8.0f/9.0f * M_PI *m_density * (powf(1/m_cutoff,9)-3.0f*powf(1/m_cutoff,3));
+	cout << m_potentialEnergyCorrection << endl;
 
 	_initialize(numParticles);
 }
@@ -83,7 +88,7 @@ ParticleSystem::~ParticleSystem() {
 
 /**
 	@brief Initializes particle system.
-	Seeds random number generator, allocates memory for cpu and gpu arrays 
+	Seeds random number generator, allocates memory for CPU and GPU arrays 
 	and copies ParticleSystem::m_params (instance of SimParams) to constant memory.
 	Finally sets ParticleSystem::m_bInitialized to true
 	@todo change to the boost number generator
@@ -120,6 +125,7 @@ void ParticleSystem::_initialize(uint numParticles) {
 
 	allocateDeviceArray((void **)&m_dVirial, m_numParticles*sizeof(float));
 	allocateDeviceArray((void **)&m_dKineticEnergy, m_numParticles*sizeof(float));
+	allocateDeviceArray((void **)&m_dPotentialEnergy, m_numParticles*sizeof(float));
 
 	allocateDeviceArray((void **)&m_dGridParticleHash, m_numParticles*sizeof(uint));
 	allocateDeviceArray((void **)&m_dGridParticleIndex, m_numParticles*sizeof(uint));
@@ -133,7 +139,7 @@ void ParticleSystem::_initialize(uint numParticles) {
 }
 
 /**
-	@brief frees cpu and gpu memory
+	@brief frees CPU and GPU memory
 	Called by the destructor ParticleSystem::~ParticleSystem().
 	@see ParticleSystem::~ParticleSystem().
 */
@@ -155,11 +161,199 @@ void ParticleSystem::_finalize() {
 
 	freeDeviceArray(m_dVirial);
 	freeDeviceArray(m_dKineticEnergy);
+	freeDeviceArray(m_dPotentialEnergy);
 
 	freeDeviceArray(m_dGridParticleHash);
 	freeDeviceArray(m_dGridParticleIndex);
 	freeDeviceArray(m_dCellStart);
 	freeDeviceArray(m_dCellEnd);
+}
+
+/**
+	@brief The actual MC simulation.
+	@todo DOC: finish documentation, start here
+	@param[in] equilibrationIter number of equilibration cycles
+	@param[in] iterations number of measurement cycles
+	@param[in] mode simulation mode (nbody or celllists)
+	@param[in] deltaTime timestep to be used in the discretization
+	@see ParticleSystem::MDstep
+	@todo see if timestep can be included in SimParam
+	@todo include parameter to set number of output files
+	@todo maybe make the acceleration a virtual function
+*/
+void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime) {
+	assert(m_bInitialized);
+	
+	//add space to store backup of positions
+	float *dPosBackup;
+	int memSize = 4*m_numParticles*sizeof(float);
+	allocateDeviceArray((void **)&dPosBackup, memSize);
+	backupArrayDevice(dPosBackup, m_dPos, memSize);
+
+	//TODO add SimulatioMode
+
+	//calculate hash for all particles
+	calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
+
+	//sort particles based on hash
+	sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
+
+	//reorder particle arrays into sorted order and 
+	//find start and end of each cell
+	reorderDataAndFindCellStart(
+		m_dCellStart, m_dCellEnd,
+		m_dSortedPos,
+		m_dGridParticleHash, m_dGridParticleIndex,
+		m_dPos, m_dVel, m_dAcc,
+		m_numParticles, m_numGridCells);
+	potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+	accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+
+	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
+	m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
+	float initTotalEnergy = m_potentialEnergy + m_kineticEnergy;
+	cout << "iter\tPE\t\tKE\t\tTE\t\tdrift" << endl;
+	cout << boost::format("%3d\t%6f\t%6f\t%6f\t%+6f") % 0 % m_potentialEnergy % m_kineticEnergy % initTotalEnergy % 0.0f << endl ;
+
+	float totalEnergy;
+	float diffTotalEnergy;
+	float diffInitTotalEnergy;
+	float oldTotalEnergy = initTotalEnergy; 
+
+	for(uint i = 1; i < 100 + 1; ++i) {
+
+		cout << "before move " << oldTotalEnergy << endl; 
+		float oldKineticEnergy = m_kineticEnergy;	
+
+		for(uint j = 0; j < 100 + 1; ++j) {
+			MDstep(mode, deltaTime);
+		}
+		cout << "pressure " << m_pressure << endl;
+
+		potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+		m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
+		m_potentialEnergy += m_numParticles* m_potentialEnergyCorrection;
+		totalEnergy = m_potentialEnergy + m_kineticEnergy;
+		diffTotalEnergy = totalEnergy - oldTotalEnergy;
+		diffInitTotalEnergy = totalEnergy - initTotalEnergy;
+		cout << boost::format("%3d\t%6f\t%6f\t%6f\t%+6f") % i % m_potentialEnergy % m_kineticEnergy % totalEnergy % diffInitTotalEnergy << endl ;
+		int accept = 1;
+		if(m_rng.uniform() >= expf(-(1/m_temperature)*diffTotalEnergy)) accept=0;
+		cout << boost::format("move: %+6f\t\t%3f\t%d\n") % diffTotalEnergy % (expf(-(1/m_temperature)*diffTotalEnergy)) % accept;
+
+		if(accept == 1){
+			backupArrayDevice(dPosBackup,m_dPos, memSize);
+		} else {
+			backupArrayDevice(m_dPos, dPosBackup, memSize);
+			//calculate hash for all particles
+			calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
+
+			//sort particles based on hash
+			sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
+
+			//reorder particle arrays into sorted order and 
+			//find start and end of each cell
+			reorderDataAndFindCellStart(
+				m_dCellStart, m_dCellEnd,
+				m_dSortedPos,
+				m_dGridParticleHash, m_dGridParticleIndex,
+				m_dPos, m_dVel, m_dAcc,
+				m_numParticles, m_numGridCells);
+			potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+			accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+			m_kineticEnergy = oldKineticEnergy;
+			m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
+			m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
+		}
+		cout << m_potentialEnergy << endl;
+		oldTotalEnergy = m_potentialEnergy + m_kineticEnergy;
+		cout << "after move " << oldTotalEnergy << endl; 
+		resetVel();	
+		//float instatemp = m_kineticEnergy*2/(3*m_numParticles);
+		//float vscalefactor = sqrtf(instatemp/m_temperature);
+		//scaleArray(m_dVel, vscalefactor, 4*m_numParticles);
+		oldTotalEnergy = m_potentialEnergy + m_kineticEnergy;
+		cout << "before volume move " << oldTotalEnergy << endl; 
+
+		//volumeMove
+		float cVol, nVol, dVol, scalefactor;
+		//TODO set proper max
+		float deltaV = 0.5f;
+		scalefactor = expf((m_rng.uniform()-0.5f)*deltaV/3.0f);
+		cout << "scalefactor: " << scalefactor << endl;
+		cVol = m_boxSize.x * m_boxSize.y * m_boxSize.z;
+		nVol = cVol*scalefactor*scalefactor*scalefactor;
+		dVol = nVol - cVol;
+
+		// use scalebox!
+		scaleBox(ParticleSystem::CELLLIST,scalefactor,m_numParticles);
+
+		//TODO see if this can be done smarter
+		//calculate hash for all particles
+		calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
+
+		//sort particles based on hash
+		sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
+
+		//reorder particle arrays into sorted order and 
+		//find start and end of each cell
+		reorderDataAndFindCellStart(
+			m_dCellStart, m_dCellEnd,
+			m_dSortedPos,
+			m_dGridParticleHash, m_dGridParticleIndex,
+			m_dPos, m_dVel, m_dAcc,
+			m_numParticles, m_numGridCells);
+		potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+		m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
+		m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
+
+		totalEnergy = m_potentialEnergy + m_kineticEnergy;
+		cout << "while volume move " << totalEnergy << endl; 
+		diffTotalEnergy = totalEnergy - oldTotalEnergy;
+
+		//TODO properly set pressure
+		float pressure = 1.75f;
+		accept = 1;
+		if(m_rng.uniform() >= expf(-(1/m_temperature)*diffTotalEnergy- pressure*(dVol) + m_numParticles*logf(nVol/cVol))) accept=0;
+		cout << boost::format("volume move: %+6f\t\t%+6f\t\t%3f\t%d\n") % dVol % diffTotalEnergy % (expf(-(1/m_temperature)*diffTotalEnergy- pressure*(dVol) + (m_numParticles+1)*logf(nVol/cVol))) % accept;
+
+		if(accept == 1){
+			backupArrayDevice(dPosBackup,m_dPos, memSize);
+			accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+			oldTotalEnergy = totalEnergy;
+			cout << boost::format("density: %f\n") % (m_numParticles/nVol);
+		} else {
+			cout << boost::format("density: %f\n") % (m_numParticles/cVol);
+			scaleBox(ParticleSystem::CELLLIST, 1.0f/scalefactor, m_numParticles);
+			//calculate hash for all particles
+			calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
+
+			//sort particles based on hash
+			sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
+
+			//reorder particle arrays into sorted order and 
+			//find start and end of each cell
+			reorderDataAndFindCellStart(
+				m_dCellStart, m_dCellEnd,
+				m_dSortedPos,
+				m_dGridParticleHash, m_dGridParticleIndex,
+				m_dPos, m_dVel, m_dAcc,
+				m_numParticles, m_numGridCells);
+			potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+
+			m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
+			m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
+		}
+
+		float afterVE = m_potentialEnergy + m_kineticEnergy;
+		cout << "after volume move " << afterVE << endl; 
+
+	writeForGL();
+
+	}
+
+
+	
 }
 
 /**
@@ -222,6 +416,7 @@ void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, 
 	}
 	writeForGL();
 	cout << boost::format("average pressure = %6f with error %6f \n") % (pressureData.mean()) % (pressureData.error()) ;
+
 
 	//TODO move to function
 	string ofname = "eqnst.txt";
@@ -307,13 +502,15 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 	integrateSystem2( m_dVel, m_dAcc, m_dKineticEnergy, deltaTime, m_numParticles );
 
 	//measure virial
-	m_virial = calcVirial(m_dVirial, m_numParticles);
+	m_virial = 0.5f*thrustReduce(m_dVirial, m_numParticles);
 
 	//measuring
-	m_kineticEnergy = calcKinEnergy(m_dKineticEnergy, m_numParticles);
+	m_kineticEnergy = 0.5f*thrustReduce(m_dKineticEnergy, m_numParticles);
 
 	//scale momentum
-	scaleMomentum(m_dVel, m_kineticEnergy, m_numParticles, m_temperature);
+	//float instatemp = m_kineticEnergy*2/(3*m_numParticles);
+	////float scalefactor = sqrtf(m_temperature/instatemp);
+	//scaleArray(m_dVel, scalefactor, 4*m_numParticles);
 
 	m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
 	m_pressure += m_pressureCorrection;
@@ -321,8 +518,57 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 
 }
 
+void ParticleSystem::scaleBox(SimulationMode mode, float scalefactor, uint numParticles) {
+	//TODO cubic box
+	float3 boxSize = m_boxSize * scalefactor;	
+	scaleArray(m_dPos, scalefactor, 4*numParticles);	
+	
+	uint3 gridSize;
+	switch(mode) {
+		case NBODY:
+		{
+			//TODO cubic!
+			m_cutoff = boxSize.x /2.0f;
+			m_params.cutoff = m_cutoff;
+			m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
+			m_potentialEnergyCorrection = 8.0f/9.0f * M_PI *m_density * (powf(1/m_cutoff,9)-3.0f*powf(1/m_cutoff,3));
+			m_params.potentialCorrection = 4.0f * (powf(1/m_cutoff,12) - powf(1/m_cutoff,6)); //4 * (rc^-12 - rc^-6)
+			break;
+		}
+		case CELLLIST:
+		{
+			uint idealGridDim = (uint) (boxSize.x / m_cutoff);
+			printf("ideal grid dim: %d\n", idealGridDim);
+			uint gridDim = 4;
+			if(idealGridDim < gridDim) {
+				printf("system too small for celllists\n");
+				exit(EXIT_FAILURE);
+			}
+			while(gridDim <= idealGridDim) gridDim *= 2;
+			gridDim /= 2;
+			printf("usable grid dim: %d\n", gridDim);
+			gridSize = make_uint3(gridDim);
+			m_gridSize = gridSize;
+			m_params.gridSize = m_gridSize;
+			m_numGridCells = m_gridSize.x * m_gridSize.y * m_gridSize.z;	
+			//TODO cubic
+			float cellSize = boxSize.x / m_gridSize.x;
+			m_params.cellSize = make_float3(cellSize);
+			freeDeviceArray(m_dCellStart);
+			freeDeviceArray(m_dCellEnd);
+			allocateDeviceArray((void **)&m_dCellStart, m_numGridCells*sizeof(uint));
+			allocateDeviceArray((void **)&m_dCellEnd, m_numGridCells*sizeof(uint));
+			break;
+		}
+	}
+	m_boxSize = boxSize;
+	m_params.boxSize = m_boxSize;
+	m_density = numParticles/(m_boxSize.x * m_boxSize.y * m_boxSize.z);
+	setParameters(&m_params);
+}
+
 /**
-	@brief Dumps grid information to cpu and prints to screen
+	@brief Dumps grid information to CPU and prints to screen
 */
 void ParticleSystem::dumpGrid() {
 	//dump grid information
@@ -342,7 +588,7 @@ void ParticleSystem::dumpGrid() {
 }
 
 /**
-	@brief Dumps particle information to cpu and prints to screen
+	@brief Dumps particle information to CPU and prints to screen
 	@param[in] start first particle to dump
 	@param[in] count number of particles to dump
 */
@@ -391,9 +637,9 @@ void ParticleSystem::writeForGL() {
 }
 
 /**
-	@brief Copies array from the gpu to the cpu
+	@brief Copies array from the GPU to the CPU
 	@param[in] array which array to copy
-	@returns pointer to data on cpu
+	@returns pointer to data on CPU
 */
 float *ParticleSystem::getArray(ParticleArray array) {
 	assert(m_bInitialized);
@@ -422,9 +668,9 @@ float *ParticleSystem::getArray(ParticleArray array) {
 }
 
 /**
-	@brief Copies array from the cpu to the gpu
+	@brief Copies array from the CPU to the GPU
 	@param[in] array which array to copy
-	@param[in] data pointer to data on cpu
+	@param[in] data pointer to data on CPU
 	@param[in] start first particle to copy
 	@param[in] count number of particles to copy
 */
@@ -461,7 +707,7 @@ inline float frand() {
 	@param[in] numParticles number of particles
 	@todo use m_numParticles instead
 	@todo remove spacing?
-	@todo use gaussian for velocities
+	@todo use Gaussian for velocities
 	@todo check if pos[i*4+3] = radius is important
 	@warning cubic box/grid assumed
 	@see ParticleSystem::resetPos
@@ -513,9 +759,9 @@ void ParticleSystem::resetPos(ParticleConfig config) {
 		{
 			int p = 0;
 			for(uint i = 0; i < m_numParticles; ++i) {
-				m_hPos[p++] = frand();
-				m_hPos[p++] = frand();
-				m_hPos[p++] = frand();
+				m_hPos[p++] = m_rng.uniform();
+				m_hPos[p++] = m_rng.uniform();
+				m_hPos[p++] = m_rng.uniform();
 				m_hPos[p++] = 1.0f; //radius
 			}
 			break;
@@ -530,22 +776,22 @@ void ParticleSystem::resetPos(ParticleConfig config) {
 	@brief resets velocity.
 	Uses uniform random number generator, then sets velocity center of mass to zero and scales to the right temperature.
 	@todo use boost rng
-	@todo use gaussian with temperature
-	@todo update kinetic energy and instatemp properly
+	@todo use Gaussian with temperature
+	@todo update kinetic energy and instantaneous temperature properly
 */
 void ParticleSystem::resetVel() {
 	float kinEnergy;
-	int p = 0;
 	float sumVel[3] = {0.0f, 0.0f, 0.0f};
 	for(uint i = 0; i < m_numParticles; ++i) {	
-		//TODO change to gaussian
-		m_hVel[p] = frand();
-		sumVel[0] += m_hVel[p++];
-		m_hVel[p] = frand();
-		sumVel[1] += m_hVel[p++];
-		m_hVel[p] = frand();
-		sumVel[2] += m_hVel[p++];
-		m_hVel[p++] = 1.0f;
+		uint ii = 4*i;
+		//TODO see if Gaussian can be done faster
+		m_hVel[ii+0] = m_rng.normal();
+		m_hVel[ii+1] = m_rng.normal();
+		m_hVel[ii+2] = m_rng.normal();
+		m_hVel[ii+3] = 1.0f;
+		sumVel[0] += m_hVel[ii+0];
+		sumVel[1] += m_hVel[ii+1];
+		sumVel[2] += m_hVel[ii+2];
 	}
 	//calculate velocity center of mass
 	sumVel[0] /= m_numParticles;
@@ -562,19 +808,23 @@ void ParticleSystem::resetVel() {
 		kinEnergy += m_hVel[ii]*m_hVel[ii]+m_hVel[ii+1]*m_hVel[ii+1]+m_hVel[ii+2]*m_hVel[ii+2];
 	}
 	kinEnergy /= 2.0f;
-	//compute instanteneous temperature
+	/*
+	//compute instantaneous temperature
 	float instaTemp = kinEnergy/m_numParticles * 2.0f / 3.0f;
 	//compute scalefactor needed to get the desired temperature
-	float scaleFactor = sqrtf(m_temperature/instaTemp);
+	float scalefactor = sqrtf(m_temperature/instaTemp);
 	kinEnergy = 0.0f;
 	for( uint i = 0; i < m_numParticles; ++i) {
 		uint ii = 4*i;
-		m_hVel[ii+0] *= scaleFactor;
-		m_hVel[ii+1] *= scaleFactor;
-		m_hVel[ii+2] *= scaleFactor;
+		m_hVel[ii+0] *= scalefactor;
+		m_hVel[ii+1] *= scalefactor;
+		m_hVel[ii+2] *= scalefactor;
 		//TODO this can be done more efficiently I think
 		kinEnergy += m_hVel[ii]*m_hVel[ii]+m_hVel[ii+1]*m_hVel[ii+1]+m_hVel[ii+2]*m_hVel[ii+2];
 	}
+	kinEnergy /= 2.0f;
+	*/
+	m_kineticEnergy = kinEnergy;
 	setArray( VELOCITY, m_hVel, 0, m_numParticles);
 }
 

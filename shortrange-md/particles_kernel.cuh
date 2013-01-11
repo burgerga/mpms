@@ -25,6 +25,7 @@ struct SimParams
 	float3 cellSize; ///< size of the cells
 	float temperature; ///< temperature in the system
 	float cutoff; ///< cutoff radius potential
+	float potentialCorrection; ///< potential correction for the shift in potential
 };
 
 #endif

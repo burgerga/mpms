@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <math.h>
 #include "particles_kernel.cuh"
+#include "assert.h"
 
 #include "../cuda_helper/cutil_math.h"
 
@@ -174,6 +175,30 @@ __device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj){
 	return make_float4(ff/r2*xr3,ff);
 }
 
+/*
+ * returns particle-particle potential
+ */
+__device__ float ppPotential(float4 x4_pi, float4 x4_pj){
+	float3 xr3;
+	//TODO assumes cubic box
+	float hl = params.boxSize.x/ 2.0f;
+	xr3.x = x4_pi.x - x4_pj.x;
+	xr3.y = x4_pi.y - x4_pj.y;
+	xr3.z = x4_pi.z - x4_pj.z;
+	if(xr3.x < - hl) xr3.x += 2*hl;
+	if(xr3.x >   hl) xr3.x -= 2*hl;
+	if(xr3.y < - hl) xr3.y += 2*hl;
+	if(xr3.y >   hl) xr3.y -= 2*hl;
+	if(xr3.z < - hl) xr3.z += 2*hl;
+	if(xr3.z >   hl) xr3.z -= 2*hl;
+	float r2 = dot(xr3,xr3);
+	//checks if the particles are the same (distance == 0) or if one particle is dummy (distance == inf)
+	if(r2 > params.cutoff*params.cutoff || r2==0.0f ) return 0.0f; 
+	//if(r2==0.0f || isinf(r2)) return make_float4(0.0f); 
+	float r6i = 1/(r2*r2*r2);
+	return 4*r6i*(r6i-1.0f)-params.potentialCorrection;
+}
+
 /**
  *	@brief Calculate particle-particle interaction for a tile in the n x n acceleration matrix.
  *	Calls ::ppInteraction and for every entry in the row. 
@@ -232,6 +257,31 @@ __device__ float4 calculateForcesCell(int3 gridPos, uint index, float4 pos, floa
 	return acc;
 }
 				
+__device__ float calculatePotentialCell(int3 gridPos, uint index, float4 pos, float4 *sortedPos, uint *cellStart, uint *cellEnd) {
+	uint gridHash = calcGridHash(gridPos);
+
+	//get start of bucket for this cell
+	uint startIndex = cellStart[gridHash];
+
+	float potential = 0.0f;
+	
+	if(startIndex != 0xffffffff) { //cell is not empty
+		//iterate over particles in this cell
+		//get end of bucket for this cell
+		uint endIndex = cellEnd[gridHash];
+		for( uint j = startIndex; j < endIndex; ++j){
+			if( j != index ) { //avoid self
+				//printf("particle %d\n", j);
+				float4 pos2 = sortedPos[j];
+				potential += ppPotential(pos, pos2);
+				//printf("%f %f %f %f\n",acc.x, acc.y, acc.z, acc.w);
+			}
+		}
+	}
+	return potential;
+}
+
+
 /** @}*/
 
 /**
@@ -441,5 +491,41 @@ __global__ void calculate_forces_celllist (	float4 *d_a4, float *virial, float4 
 	virial[originalIndex] = acc.w;
 }
 
+__global__ void calculate_potential_celllist (	float *pot, float4 *sortedPos, 
+						uint *gridParticleIndex,
+						uint *cellStart, uint *cellEnd,
+						uint numParticles) {
+	//uint index = __umul24(blockIdx.x, blockDim.x) + threadIdx.x;
+	uint index = blockIdx.x * blockDim.x + threadIdx.x;
+
+	if(index >= numParticles) return;
+
+	//read particle data from sorted arrays
+	float4 pos = sortedPos[index];
+	float potential = 0.0f;
+
+	int3 gridPos = calcGridPos(make_float3(pos));
+	//printf("gridpos %d %d %d\n", gridPos.x, gridPos.y, gridPos.z);
+
+	//examine neighboring cells
+	for(int z = -1; z <= 1; ++z) {
+		for(int y = -1; y <= 1; ++y) {
+			for(int x = -1; x <= 1; ++x) {
+				int3 neighborPos = gridPos + make_int3(x,y,z);
+				//printf("neighbor %d %d %d\n", neighborPos.x, neighborPos.y, neighborPos.z);
+				potential += calculatePotentialCell(neighborPos, index, pos, sortedPos, cellStart, cellEnd);
+				//printf("%f %f %f %f\n",acc.x, acc.y, acc.z, acc.w);
+			}
+		}
+	}
+
+	// for big particles do separate routines here
+
+	//write new acceleration back to original unsorted location
+	uint originalIndex = gridParticleIndex[index];
+	pot[originalIndex] = potential;
+}
+
 /**@}*/
+
 #endif

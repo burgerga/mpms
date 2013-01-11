@@ -14,6 +14,7 @@ extern "C"
 
     void copyArrayFromDevice(void *host, const void *device, int size);
     void copyArrayToDevice(void *device, const void *host, int offset, int size);
+	void backupArrayDevice(void *dest, const void *source, int size);
 
 
     void setParameters(SimParams *hostParams);
@@ -27,6 +28,7 @@ extern "C"
 
 	void accelerateNBody(float *pos, float *acc, float *virial, uint numParticles);
 	void accelerateCelllists(float *newAcc, float *virial, float *sortedPos, uint *gridParticleIndex, uint *cellStart, uint *cellEnd, uint numParticles);
+	void potentialCelllists(float *potentialEnergy, float *sortedPos, uint *gridParticleIndex, uint *cellStart, uint *cellEnd, uint numParticles);
 	
 
     void integrateSystem2(float *vel,
@@ -51,9 +53,8 @@ extern "C"
 
     void sortParticles(uint *dGridParticleHash, uint *dGridParticleIndex, uint numParticles);
 
-	float calcVirial(float *vir, uint numParticles);	
-	float calcKinEnergy(float *ke, uint numParticles);
+	float thrustReduce(float *array, uint numParticles);
 
-	void scaleMomentum(float *vel, float ke, uint numParticles, float temperature);
+	void scaleArray(float *array, float scalefactor, uint length);
 
 }

@@ -89,6 +89,10 @@ extern "C" {
 		myCudaSafeCall(cudaMemcpy((char *) device + offset, host, size, cudaMemcpyHostToDevice));
 	}
 
+	void backupArrayDevice(void *dest, const void *source, int size){
+		myCudaSafeCall(cudaMemcpy(dest, source, size, cudaMemcpyDeviceToDevice));
+	}
+		
 	/**
 		@brief Copy arrays to host from device.
 		Wrapper around cudaMemcpy
@@ -145,9 +149,6 @@ extern "C" {
 		numBlocks = iDivUp(n, numThreads);
 	}
 
-
-
-
 	/**
 		@name Wrappers around thrust functions
 		Documentation for thrust is <a href="https://code.google.com/p/thrust/wiki/Documentation">here</a>.
@@ -178,7 +179,7 @@ extern "C" {
 	*/
 	void integrateSystem1(	float *pos, float *vel, float *acc, float deltaTime, float3 boxSize, uint numParticles) {
 		//construct the functor
-		integrate1_functor integrate1_op(deltaTime, boxSize);
+		VelocityVerlet1_functor integrate1_op(deltaTime, boxSize);
 		//wrap raw pointer to thrust::device_ptr
 		thrust::device_ptr<float4> d_pos4((float4 *) pos);
 		thrust::device_ptr<float4> d_vel4((float4 *) vel);
@@ -307,6 +308,26 @@ extern "C" {
 				thrust::multiplies<float4>() );
 	}
 
+	float thrustReduce(float *array, uint numParticles) {
+		thrust::device_ptr<float> thrustArray(array);
+		return thrust::reduce(thrustArray,thrustArray + numParticles);
+	}
+
+	void scaleArray(float *array, float scalefactor, uint length) {
+		thrust::device_ptr<float> tarray(array);
+		//use thrust transform to multiply every particles velocity with the scalefactor in parallel
+		thrust::transform(	
+				//begin and end of the array to transform
+				tarray, tarray + length,
+				/*array to multiply with 
+				(the use of constant_iterator avoids wasting space on a array filled with constant value) */
+				thrust::make_constant_iterator(scalefactor),
+				//the begin of the array in which to store the result (in this case overwrites the old array)
+				tarray,
+				//the functor to call for the transformation, in this case we want to multiply two floats
+				thrust::multiplies<float>() );
+	}
+
 	/**@}*/ //end wrapthrust
 
 
@@ -424,6 +445,17 @@ extern "C" {
 		uint numThreads, numBlocks;
 		computeGridSize(numParticles, 256, numBlocks, numThreads);
 		calculate_forces_celllist <<< numBlocks, numThreads >>> ( 	(float4 *) acc, virial, (float4 *) sortedPos, 
+										gridParticleIndex, 
+										cellStart, cellEnd, 
+										numParticles);
+		//check if kernel invocation generated an error
+		myCudaCheckError();
+	}
+
+	void potentialCelllists( float *potentialEnergy, float *sortedPos, uint *gridParticleIndex, uint *cellStart, uint *cellEnd, uint numParticles) {
+		uint numThreads, numBlocks;
+		computeGridSize(numParticles, 256, numBlocks, numThreads);
+		calculate_potential_celllist <<< numBlocks, numThreads >>> ( 	potentialEnergy, (float4 *) sortedPos, 
 										gridParticleIndex, 
 										cellStart, cellEnd, 
 										numParticles);

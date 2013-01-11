@@ -125,7 +125,14 @@ int main(int argc, char **argv) {
 	if(bNbody) { //nbody
 		psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::NBODY, deltaTime);
 	} else { //celllists
-		psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
+		//TODO temp 
+		//float ndensity = 0.6;
+		//float3 nboxSize = make_float3(powf(numParticles/ndensity, 1.0f/3.0f));
+		//TODO cubic
+		//float scalefactor = nboxSize.x / boxSize.x;
+		//psystem->scaleBox(ParticleSystem::CELLLIST, scalefactor, numParticles);
+		//psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
+		psystem->startMCSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
 	}
 	//clean up
 	printf("Cleaning up...\n");

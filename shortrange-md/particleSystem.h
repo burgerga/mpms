@@ -12,6 +12,7 @@
 #include <string>
 
 #include "particles_kernel.cuh"
+#include "boost_rng.hpp"
 
 /**
  *	@brief Class that contains the particle system and methods to update it.
@@ -44,7 +45,9 @@ public:
 	};
 
 	void startMDSimulation(uint equilibration, uint iterations, SimulationMode mode, float deltaTime);
+	void startMCSimulation(uint equilibration, uint iterations, SimulationMode mode, float deltaTime);
 	void MDstep(SimulationMode mode, float deltaTime);
+	void scaleBox(SimulationMode mode, float density, uint numParticles);
 	
 	void resetPos(ParticleConfig config);
 	void resetVel();
@@ -106,6 +109,7 @@ protected: //data
 	float *m_dVel; ///<  velocity
 	float *m_dAcc; ///<  acceleration
 	float *m_dKineticEnergy; ///< kinetic energy contributions
+	float *m_dPotentialEnergy; ///< potential energy contributions
 	float *m_dVirial; ///< virial contributions
 	//@}
 
@@ -140,6 +144,7 @@ protected: //data
 	std::string m_outdir; ///< directory to write output to
 	float m_cutoff; ///< cutoff radius
 	float m_pressureCorrection; ///< correction for the pressure when using cutoff
+	float m_potentialEnergyCorrection; ///< correction (takes care of the shifted part in 'truncated and shifted)
 	float m_density; ///< number density of the system
 	//@}
 
@@ -149,9 +154,19 @@ protected: //data
 	//@{
 	float m_instantTemperature; ///< instantenuous temperature
 	float m_virial; ///< virial of the system
+	float m_potentialEnergy; ///< potential energy of the system
 	float m_kineticEnergy; ///< kinetic energy of the system
 	float m_pressure; ///< temperature of the system
 	//@}
+
+	//variables
+	float m_instantTemperature;
+	float m_virial;
+	float m_potentialEnergy;
+	float m_kineticEnergy;
+	float m_pressure;
+
+	BoostRNG m_rng;
 
 };
 
