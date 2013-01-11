@@ -212,6 +212,8 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 
 	m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
 	m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
+	double oldPotential = m_potentialEnergy;
+
 	float initTotalEnergy = m_potentialEnergy + m_kineticEnergy;
 
 	cout << "iter\tPE\t\tKE\t\tTE\t\tdrift" << endl;
@@ -255,6 +257,7 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 			//see if can be done faster
 			backupArrayDevice(dPosBackup,m_dPos, memSize);
 			oldPressure = m_pressure;
+			oldPotential = m_potentialEnergy;
 		} else {
 			backupArrayDevice(m_dPos, dPosBackup, memSize);
 			//calculate hash for all particles
@@ -272,10 +275,7 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 				m_dPos,
 				m_numParticles, m_numGridCells);
 
-	//REPLACE
-			potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
-			m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
-			m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
+			m_potentialEnergy = oldPotential;
 
 			accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 			//get right virial back for pressure
