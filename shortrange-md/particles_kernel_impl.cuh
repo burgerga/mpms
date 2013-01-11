@@ -68,7 +68,7 @@ struct integrate1_functor{
 
 /**
  *	@brief functor for the second step of the Verlet integrator.
- * 	Executes @f$ v = v 0.5 a \Delta t @f$ after the new acceleration is computed by ::accelerateCelllists or ::accelerateNBody.
+ * 	Executes @f$ v = v + 0.5 a \Delta t @f$ after the new acceleration is computed by ::accelerateCelllists or ::accelerateNBody.
 
 	See ::integrate1_functor for more information.
 	@see ::integrate1_functor
