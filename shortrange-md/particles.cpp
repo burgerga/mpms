@@ -132,7 +132,7 @@ int main(int argc, char **argv) {
 		//float scalefactor = nboxSize.x / boxSize.x;
 		//psystem->scaleBox(ParticleSystem::CELLLIST, scalefactor, numParticles);
 		//psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
-		psystem->startMCSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
+		psystem->startMCSimulationNPT(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
 	}
 	//clean up
 	printf("Cleaning up...\n");
