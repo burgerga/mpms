@@ -338,7 +338,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 	for(uint i = 1; i < totalIter + 1; ++i) {
 		
 		uint randnr = (uint) (m_rng.uniform()*(m_numParticles+1));
-		if(randnr < m_numParticles) {
+		if(true || randnr < m_numParticles) {
 			/*trial move*/
 			float oldPE = m_potentialEnergy;
 			float oldKE = m_kineticEnergy;
@@ -367,7 +367,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			int accept = 1;
 			float acceptprob = expf(-(1/m_temperature)*diffTotalEnergy);
 			if(m_rng.uniform() >= acceptprob) accept=0;
-			cout << boost::format("move: %+6f\t\t%3f\t%d\n") % diffTotalEnergy % acceptprob % accept;
+			//cout << boost::format("move: %+6f\t\t%3f\t%d\n") % diffTotalEnergy % acceptprob % accept;
 			if(accept == 0) {
 				//revert changes
 				//restore particle positions
@@ -470,8 +470,9 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			}
 
 		}
-		cout << boost::format("density: %f\n") % (m_density);
-		cout << "pressure " << m_pressure << endl;
+		//cout << boost::format("density: %f\n") % (m_density);
+		//cout << "pressure " << m_pressure << endl;
+		if(i % 1000 == 0) cout << i << endl;
 		if(i > equilibrationIter) pressureData.push(m_pressure);
 
 	//writeForGL();
