@@ -405,6 +405,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			/**
 			* @todo remove this debug stuff
 			*/
+			/*
 			float PE0 = oldPE;
 			float P0 = oldPressure;
 			float V0 = oldVirial;
@@ -444,6 +445,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			assert(fabs(m_potentialEnergy-PE0) < eps);
 			assert(fabs(m_pressure-P0) < eps);
 			assert(fabs(m_virial-V0) < eps);
+			*/
 
 			/**
 			 * @todo properly set dlnV
@@ -480,10 +482,6 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 			m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
 			m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
-				accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
-				m_virial = 0.5f*thrustReduce(m_dVirial, m_numParticles);
-				m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
-				m_pressure += m_pressureCorrection;
 
 			//printf("in trial PE: %f\n",m_potentialEnergy);
 			//printf("in trial P: %f\n",m_pressure);
@@ -501,7 +499,10 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			cout << boost::format("volume move: %+6f\t\t%+6f\t\t%3f\t%d\n") % (newV - oldV) % diffTotalEnergy % acceptprob % accept;
 
 			if(accept == 1){
-				//pass
+				accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+				m_virial = 0.5f*thrustReduce(m_dVirial, m_numParticles);
+				m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
+				m_pressure += m_pressureCorrection;
 			} else {
 				scaleBox(ParticleSystem::CELLLIST, 1.0f/scalefactor, m_numParticles);
 				m_params = backupParams;
@@ -522,25 +523,25 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 					m_dGridParticleHash, m_dGridParticleIndex,
 					m_dPos,
 					m_numParticles, m_numGridCells);
-			potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
-			m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
-			m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
-			accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
-			m_virial = 0.5f*thrustReduce(m_dVirial, m_numParticles);
-			m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
-			m_pressure += m_pressureCorrection;
-				//m_potentialEnergy = oldPE ;
-				//m_virial = oldVirial ;
-				//m_pressure = oldPressure ;
+			//potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+			//m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
+			//m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
+			//accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
+			//m_virial = 0.5f*thrustReduce(m_dVirial, m_numParticles);
+			//m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
+			//m_pressure += m_pressureCorrection;
+				m_potentialEnergy = oldPE ;
+				m_virial = oldVirial ;
+				m_pressure = oldPressure ;
 			}
 			//printf("after trial PE: %f\n",m_potentialEnergy);
 			//printf("after trial P: %f\n",m_pressure);
 			//printf("after trial V: %f\n\n",m_virial);
-			if(accept == 0) {
-				assert(fabs(m_potentialEnergy-PE0) < eps);
-				assert(fabs(m_pressure-P0) < eps);
-				assert(fabs(m_virial-V0) < eps);
-			}
+			//if(accept == 0) {
+				//assert(fabs(m_potentialEnergy-PE0) < eps);
+				//assert(fabs(m_pressure-P0) < eps);
+				//assert(fabs(m_virial-V0) < eps);
+			//}
 
 		}
 		//cout << boost::format("density: %f\n") % (m_density);
