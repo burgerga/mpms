@@ -354,8 +354,10 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 	ErrorAnalysis densityData(iterations);
 	for(uint i = 1; i < totalIter + 1; ++i) {
 		
-		uint randnr = (uint) (m_rng.uniform()*(m_numParticles+1));
-		if(randnr < m_numParticles) {
+		//uint randnr = (uint) (m_rng.uniform()*(m_numParticles+1));
+		//if(randnr < m_numParticles) {
+		float randnr = m_rng.uniform();
+		if(randnr < 0.9) {
 			/*trial move*/
 			float oldPE = m_potentialEnergy;
 			float oldKE = m_kineticEnergy;
@@ -550,11 +552,11 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			float diffTotalEnergy = newPE - oldPE;
 
 			/// @todo properly set pressure 
-			float pressure = 1.75f;
+			float pressure = 9.12f;
 			float acceptprob = expf(-(1.0/m_temperature)*(diffTotalEnergy + pressure*(newV - oldV)) + (m_numParticles+1)*(lnNewV-lnOldV));
 			int accept = 1;
 			if(m_rng.uniform() >= acceptprob) accept=0;
-			cout << boost::format("volume move: %+6f\t\t%+6f\t\t%3f\t%d\n") % (newV - oldV) % diffTotalEnergy % acceptprob % accept;
+			//cout << boost::format("volume move: %+6f\t\t%+6f\t\t%3f\t%d\n") % (newV - oldV) % diffTotalEnergy % acceptprob % accept;
 
 			if(accept == 1){
 				accelerateCelllists (m_dAcc, m_dVirial, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
