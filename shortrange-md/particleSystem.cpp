@@ -347,6 +347,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 
 	uint totalIter = equilibrationIter + iterations;
 	ErrorAnalysis pressureData(iterations);
+	ErrorAnalysis densityData(iterations);
 	for(uint i = 1; i < totalIter + 1; ++i) {
 		
 		uint randnr = (uint) (m_rng.uniform()*(m_numParticles+1));
@@ -453,7 +454,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			/**
 			 * @todo properly set dlnV
 			 */
-			float dlnV = 0.1;
+			float dlnV = 0.05;
 			float oldV = m_boxSize.x * m_boxSize.y * m_boxSize.z;
 			float lnOldV = logf(oldV);
 			float lnNewV = lnOldV + dlnV*(m_rng.uniform()-0.5);
@@ -495,8 +496,10 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			float cellSize = m_boxSize.x / m_gridSize.x;
 			m_params.cellSize = make_float3(cellSize);
 
+			bool gridChanged = (m_gridSize.x != oldGridSize.x);
+
 			//TODO cubic
-			if(m_gridSize.x != oldGridSize.x){
+			if(gridChanged){
 				m_params.gridSize = m_gridSize;
 				m_numGridCells = m_gridSize.x * m_gridSize.y * m_gridSize.z;
 				freeDeviceArray(m_dCellStart);
@@ -508,20 +511,23 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			setParameters(&m_params);
 
 			//TODO is this needed?
-			//calculate hash for all particles
-			calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
+			if(gridChanged){
+				//calculate hash for all particles
+				calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
 
-			//sort particles based on hash
-			sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
+				//sort particles based on hash
+				sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
 
-			//reorder particle arrays into sorted order and 
-			//find start and end of each cell
-			reorderDataAndFindCellStart(
-				m_dCellStart, m_dCellEnd,
-				m_dSortedPos,
-				m_dGridParticleHash, m_dGridParticleIndex,
-				m_dPos,
-				m_numParticles, m_numGridCells);
+				//reorder particle arrays into sorted order and 
+				//find start and end of each cell
+				reorderDataAndFindCellStart(
+					m_dCellStart, m_dCellEnd,
+					m_dSortedPos,
+					m_dGridParticleHash, m_dGridParticleIndex,
+					m_dPos,
+					m_numParticles, m_numGridCells);
+			}
+			//TODO can i use potential scaling?
 			potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 			m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
 			m_potentialEnergy += m_numParticles*m_potentialEnergyCorrection;
@@ -554,50 +560,53 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 
 				m_boxSize = oldBoxSize; 
 				m_density = oldDensity;
+				m_gridSize = oldGridSize;
 				m_pressureCorrection = oldPressureCorrection;
 				m_potentialEnergyCorrection = oldPotentialEnergyCorrection;
 
-				if(m_gridSize.x != oldGridSize.x){
-					m_gridSize = oldGridSize;
+				if(gridChanged){
 					m_numGridCells = m_gridSize.x * m_gridSize.y * m_gridSize.z;
 					freeDeviceArray(m_dCellStart);
 					freeDeviceArray(m_dCellEnd);
 					allocateDeviceArray((void **)&m_dCellStart, m_numGridCells*sizeof(uint));
 					allocateDeviceArray((void **)&m_dCellEnd, m_numGridCells*sizeof(uint));
-				}
 
-				//TODO is this necessary?
-				calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
+					//TODO is this necessary?
+					calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
 				
-				//sort particles based on hash
-				sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
+					//sort particles based on hash
+					sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
 
-				//reorder particle arrays into sorted order and 
-				//find start and end of each cell
-				reorderDataAndFindCellStart(
-					m_dCellStart, m_dCellEnd,
-					m_dSortedPos,
-					m_dGridParticleHash, m_dGridParticleIndex,
-					m_dPos,
-					m_numParticles, m_numGridCells);
+					//reorder particle arrays into sorted order and 
+					//find start and end of each cell
+					reorderDataAndFindCellStart(
+						m_dCellStart, m_dCellEnd,
+						m_dSortedPos,
+						m_dGridParticleHash, m_dGridParticleIndex,
+						m_dPos,
+						m_numParticles, m_numGridCells);
+				}
 				//acceleration need not be calculated because it didn't change
 				m_potentialEnergy = oldPE ;
 				m_virial = oldVirial ;
 				m_pressure = oldPressure ;
 			}
 		}
-		//cout << boost::format("density: %f\n") % (m_density);
-		//cout << "pressure " << m_pressure << endl;
 		if(i % 1000 == 0) {
 			cout << i << endl;
-			cout << "pressure: " << m_pressure << endl;
+			cout << boost::format("density: %f\n") % (m_density);
+			cout << boost::format("pressure: %f\n") % (m_pressure);
 		}
-		if(i > equilibrationIter) pressureData.push(m_pressure);
+		if(i > equilibrationIter){
+			pressureData.push(m_pressure);
+			densityData.push(m_density);
+		}
 
 	//writeForGL();
 
 	}
 	cout << boost::format("average pressure = %6f with error %6f \n") % (pressureData.mean()) % (pressureData.error()) ;
+	cout << boost::format("average density = %6f with error %6f \n") % (densityData.mean()) % (densityData.error()) ;
 
 
 	
