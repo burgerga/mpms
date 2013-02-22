@@ -113,6 +113,9 @@ void ParticleSystem::_initialize(uint numParticles) {
 
 	m_hCellEnd = new uint[m_numGridCells];
 	memset(m_hCellEnd, 0, m_numGridCells*sizeof(uint));
+
+	m_hParticleHash = new uint[m_numParticles];
+	memset(m_hParticleHash, 0 , m_numParticles*sizeof(uint)); 
 	
 	//allocate GPU data
 	allocateDeviceArray((void **)&m_dPos, memSize);
@@ -149,6 +152,7 @@ void ParticleSystem::_finalize() {
 	delete [] m_hAcc;
 	delete [] m_hCellStart;
 	delete [] m_hCellEnd;
+	delete [] m_hParticleHash;
 
 	
 	freeDeviceArray(m_dPos);	
@@ -517,16 +521,21 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 
 				//sort particles based on hash
 				sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
-
-				//reorder particle arrays into sorted order and 
-				//find start and end of each cell
-				reorderDataAndFindCellStart(
-					m_dCellStart, m_dCellEnd,
-					m_dSortedPos,
-					m_dGridParticleHash, m_dGridParticleIndex,
-					m_dPos,
-					m_numParticles, m_numGridCells);
 			}
+			/**
+			*	@todo find a way to do this more efficiently
+			*	this step needs to be done because the sortedPosData is based on the old pos
+			*	maybe scale the sortedposdata itself?
+			*/
+			//reorder particle arrays into sorted order and 
+			//find start and end of each cell
+			reorderDataAndFindCellStart(
+				m_dCellStart, m_dCellEnd,
+				m_dSortedPos,
+				m_dGridParticleHash, m_dGridParticleIndex,
+				m_dPos,
+				m_numParticles, m_numGridCells);
+
 			//TODO can i use potential scaling?
 			potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 			m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
@@ -553,7 +562,6 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 				m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
 				m_pressure += m_pressureCorrection;
 			} else {
-				//scaleBox(ParticleSystem::CELLLIST, 1.0f/scalefactor, m_numParticles);
 				backupArrayDevice(m_dPos, dPosBackup, memSize);
 				m_params = backupParams;
 				setParameters(&m_params);
@@ -577,15 +585,15 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 					//sort particles based on hash
 					sortParticles(m_dGridParticleHash, m_dGridParticleIndex, m_numParticles);
 
-					//reorder particle arrays into sorted order and 
-					//find start and end of each cell
-					reorderDataAndFindCellStart(
-						m_dCellStart, m_dCellEnd,
-						m_dSortedPos,
-						m_dGridParticleHash, m_dGridParticleIndex,
-						m_dPos,
-						m_numParticles, m_numGridCells);
 				}
+				//reorder particle arrays into sorted order and 
+				//find start and end of each cell
+				reorderDataAndFindCellStart(
+					m_dCellStart, m_dCellEnd,
+					m_dSortedPos,
+					m_dGridParticleHash, m_dGridParticleIndex,
+					m_dPos,
+					m_numParticles, m_numGridCells);
 				//acceleration need not be calculated because it didn't change
 				m_potentialEnergy = oldPE ;
 				m_virial = oldVirial ;
@@ -774,55 +782,6 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 
 }
 
-void ParticleSystem::scaleBox(SimulationMode mode, float scalefactor, uint numParticles) {
-
-	scaleArray(m_dPos, scalefactor, 4*numParticles);	
-	//TODO cubic box
-	m_boxSize = m_boxSize * scalefactor;	
-	m_params.boxSize = m_boxSize;
-	m_density = numParticles/(m_boxSize.x * m_boxSize.y * m_boxSize.z);
-	
-	uint3 gridSize;
-	switch(mode) {
-		case NBODY:
-		{
-			//TODO cubic!
-			m_cutoff = m_boxSize.x /2.0f;
-			m_params.cutoff = m_cutoff;
-			m_params.potentialCorrection = 4.0f * (powf(1/m_cutoff,12) - powf(1/m_cutoff,6)); //4 * (rc^-12 - rc^-6)
-			break;
-		}
-		case CELLLIST:
-		{
-			uint idealGridDim = (uint) (m_boxSize.x / m_cutoff);
-			printf("ideal grid dim: %d\n", idealGridDim);
-			uint gridDim = 4;
-			if(idealGridDim < gridDim) {
-				printf("system too small for celllists\n");
-				exit(EXIT_FAILURE);
-			}
-			while(gridDim <= idealGridDim) gridDim *= 2;
-			gridDim /= 2;
-			printf("usable grid dim: %d\n", gridDim);
-			gridSize = make_uint3(gridDim);
-			m_gridSize = gridSize;
-			m_params.gridSize = m_gridSize;
-			m_numGridCells = m_gridSize.x * m_gridSize.y * m_gridSize.z;	
-			//TODO cubic
-			float cellSize = m_boxSize.x / m_gridSize.x;
-			m_params.cellSize = make_float3(cellSize);
-			freeDeviceArray(m_dCellStart);
-			freeDeviceArray(m_dCellEnd);
-			allocateDeviceArray((void **)&m_dCellStart, m_numGridCells*sizeof(uint));
-			allocateDeviceArray((void **)&m_dCellEnd, m_numGridCells*sizeof(uint));
-			break;
-		}
-	}
-	m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
-	m_potentialEnergyCorrection = 8.0f/9.0f * M_PI *m_density * (powf(1/m_cutoff,9)-3.0f*powf(1/m_cutoff,3));
-	setParameters(&m_params);
-}
-
 /**
 	@brief Dumps grid information to CPU and prints to screen
 */
@@ -836,11 +795,29 @@ void ParticleSystem::dumpGrid() {
 		if (m_hCellStart[i] != 0xffffffff) {
 			uint cellSize = m_hCellEnd[i] - m_hCellStart[i];
 			printf("cell: %d, %d particles\n", i, cellSize);
+			//printf("\tstart: %d, end: %d\n",m_hCellStart[i],m_hCellEnd[i]);
 			if(cellSize > maxCellSize) maxCellSize = cellSize;
 		}
 	}
 	
+	/**
 	printf("maximum particles per cell = %d\n", maxCellSize);
+
+	uint* hParticleIndex = new uint[m_numParticles];
+	copyArrayFromDevice(hParticleIndex, m_dGridParticleIndex, m_numParticles*sizeof(uint));
+	for( uint i = 0; i < m_numParticles; ++i) {
+		printf("particle %d has index %d\n", i, hParticleIndex[i]);
+	}
+	delete [] hParticleIndex;
+	*/
+
+	/**
+	copyArrayFromDevice(m_hParticleHash, m_dGridParticleHash, m_numParticles*sizeof(uint));
+	for( uint i = 0; i < m_numParticles; ++i) {
+		printf("particle %d in cell %d\n", i, m_hParticleHash[i]);
+	}
+	*/
+	
 }
 
 /**
