@@ -1,6 +1,6 @@
 /**
 	@file particleSystem_cuda.cu
-	@brief C wrappers around CUDA functions so they can be called from particleSystem.cpp
+	@brief C wrappers around CUDA functions so they can be called from particleSystem.cpp.
 	Declared extern in particleSystem.cuh.
 	Many functions are enclosed by a ::myCudaSafeCall to enable error checking
 	@see particleSystem.cuh
@@ -89,6 +89,11 @@ extern "C" {
 		myCudaSafeCall(cudaMemcpy((char *) device + offset, host, size, cudaMemcpyHostToDevice));
 	}
 
+	/**
+		@brief Copy arrays from device to device.
+		Wrapper around cudaMemcpy
+		@see <a href="http://developer.download.nvidia.com/compute/cuda/4_2/rel/toolkit/docs/online/group__CUDART__MEMORY_g48efa06b81cc031b2aa6fdc2e9930741.html#g48efa06b81cc031b2aa6fdc2e9930741">cudaMemcpy</a>
+	*/
 	void backupArrayDevice(void *dest, const void *source, int size){
 		myCudaSafeCall(cudaMemcpy(dest, source, size, cudaMemcpyDeviceToDevice));
 	}
@@ -250,6 +255,7 @@ extern "C" {
 		@see <a href="http://docs.thrust.googlecode.com/hg/classthrust_1_1device__ptr.html">thrust::device_ptr</a>
 		@see <a href="http://docs.thrust.googlecode.com/hg/group__reductions.html#ga69434d74f2e6117040fb38d1a28016c2">thrust::reduce</a>
 		@todo doc: include proper formula
+		@todo use thrustReduce instead
 	*/
 	float calcVirial(float *vir, uint numParticles) {
 		thrust::device_ptr<float> tvir(vir);
@@ -265,6 +271,7 @@ extern "C" {
 		@returns the kinetic energy of the system
 		@see <a href="http://docs.thrust.googlecode.com/hg/classthrust_1_1device__ptr.html">thrust::device_ptr</a>
 		@see <a href="http://docs.thrust.googlecode.com/hg/group__reductions.html#ga69434d74f2e6117040fb38d1a28016c2">thrust::reduce</a>
+		@todo use thrustReduce instead
 	*/
 	float calcKinEnergy(float *ke, uint numParticles) {
 		thrust::device_ptr<float> tke(ke);
@@ -276,7 +283,7 @@ extern "C" {
 		Calculates the instanteneous temperature by @f$ K*2/3*n@f$, 
 		where @c K is the kinetic energy and @c n the number particles.
 		Then computes the scalefactor by @f$ \sqrt{T_b/T} @f$, 
-		where @c is the desired (heat bath) temperature, and @c T the instanteneous temperature.
+		where @f$ T_b @f$  is the desired (heat bath) temperature, and @f$ T @f$ the instanteneous temperature.
 		Then does @c thrust::transform on the velocities of the particles, 
 		the functor <tt> thrust::multiplies<T>() </tt> is used to multiply the velocities with the scaling factor.
 		@note The use of @c thrust::constant_iterator in @c thrust::transform saves both bandwith and memory capacity sinds it represents an array of size @p numParticles, but is not explicitly stored.
@@ -308,11 +315,33 @@ extern "C" {
 				thrust::multiplies<float4>() );
 	}
 
-	float thrustReduce(float *array, uint numParticles) {
+	/**
+	  	@brief Reduces an array by using adding the values
+		First converts the raw pointer to @c thrust::device_ptr then uses @c thrust::reduce to sum the values.
+		@param[in] array the array with values to be reduced
+		@param[in] length length of the array, usually equal to the number of particles
+		@returns the sum of the values in @p array
+		@see <a href="http://docs.thrust.googlecode.com/hg/classthrust_1_1device__ptr.html">thrust::device_ptr</a>
+		@see <a href="http://docs.thrust.googlecode.com/hg/group__reductions.html#ga69434d74f2e6117040fb38d1a28016c2">thrust::reduce</a>
+	*/
+	float thrustReduce(float *array, uint length) {
 		thrust::device_ptr<float> thrustArray(array);
-		return thrust::reduce(thrustArray,thrustArray + numParticles);
+		return thrust::reduce(thrustArray,thrustArray + length);
 	}
 
+
+	/**
+		@brief scales the array with the given scalefactor.
+		Executes @c thrust::transform on the array, 
+		the functor <tt> thrust::multiplies<T>() </tt> is used to multiply the values with the scaling factor.
+		@note The use of @c thrust::constant_iterator in @c thrust::transform saves both bandwith and memory capacity sinds it represents an array of size @p numParticles, but is not explicitly stored.
+		@param[in,out] array array with the values to be scaled
+		@param[in] scalefactor scaling factor for the array
+		@param[in] length length of the array
+		@see <a href="http://docs.thrust.googlecode.com/hg/group__transformations.html#gacbd546527729f24f27dc44e34a5b8f73">thrust::transform</a>
+		@see <a href="http://docs.thrust.googlecode.com/hg/classthrust_1_1constant__iterator.html">thrust::constant_iterator</a>
+		@see <a href="http://docs.thrust.googlecode.com/hg/structthrust_1_1multiplies.html">thrust::multiplies</a>
+	*/
 	void scaleArray(float *array, float scalefactor, uint length) {
 		thrust::device_ptr<float> tarray(array);
 		//use thrust transform to multiply every particles velocity with the scalefactor in parallel
@@ -437,7 +466,7 @@ extern "C" {
 		@param[in] cellEnd array with ending particles of cells
 		@param[in] numParticles number of particles
 		@see ::computeGridSize
-		@see ::calculate_forces_nbody
+		@see ::calculate_forces_celllist
 		@see ::myCudaCheckError
 		@todo determine optimal threads per block
 	 */
@@ -452,6 +481,23 @@ extern "C" {
 		myCudaCheckError();
 	}
 
+	/**
+		@brief Compute the potential energy by using celllists.
+		Wrapper around kernel ::calculate_potential_celllist.
+		First determine optimal launch configuration using ::computeGridSize, then launches the kernel,
+		then checks for errors in kernel execution.
+		@note the shared memory size (3rd argument in <<< ... >>> ) is defined in the kernel.
+		@param[out] potentialEnergy the potential energy
+		@param[in] sortedPos array with sorted positions of particles
+		@param[in] gridParticleIndex indices of the particles in sorted order
+		@param[in] cellStart array with starting particles of cells
+		@param[in] cellEnd array with ending particles of cells
+		@param[in] numParticles number of particles
+		@see ::computeGridSize
+		@see ::calculate_potential_celllist
+		@see ::myCudaCheckError
+		@todo determine optimal threads per block
+	 */
 	void potentialCelllists( float *potentialEnergy, float *sortedPos, uint *gridParticleIndex, uint *cellStart, uint *cellEnd, uint numParticles) {
 		uint numThreads, numBlocks;
 		computeGridSize(numParticles, 256, numBlocks, numThreads);

@@ -175,8 +175,17 @@ __device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj){
 	return make_float4(ff/r2*xr3,ff);
 }
 
-/*
- * returns particle-particle potential
+/**
+ *	@brief Computes potential between two particles.
+ *	First applies periodic boundary conditions, then checks if \n
+ *	-# particles are the same (zero distance), \n
+ *	-# distance is greater than the cutoff value (also catches dummy particles at infinite distance  when using nbody approach).
+ *
+ *	If all are false, returns the potential, else returns 0.
+ * 	@param[in] x4_pi position of first particle
+ * 	@param[in] x4_pj position of second particle
+ *	@returns The potential between the two particles
+ *	@warning calculation assumes cubic box
  */
 __device__ float ppPotential(float4 x4_pi, float4 x4_pj){
 	float3 xr3;
@@ -257,6 +266,20 @@ __device__ float4 calculateForcesCell(int3 gridPos, uint index, float4 pos, floa
 	return acc;
 }
 				
+/**
+ *	@brief Device function that calculates the contribution of a neighboring cell for one particle
+ *	Is called from ::calculate_potential_celllist for one particle and one of its neighboring cells.
+ *	Iterates over all the particles in the cell and computes the potential contribution by calling ::ppPotential.
+ *	@param[in] gridPos the position of the cell in the grid
+ *	@param[in] index the index of the particle that we want to calculate the contribution for
+ *	@param[in] pos the position of the particles with index @p index
+ *	@param[in] sortedPos array with positions of all particles
+ *	@param[in] cellStart array with start of each cell
+ *	@param[in] cellEnd array with end of each cell
+ *	@returns the contribution of this cell to the potential of the particle with index @p index
+ *	@see ::calculate_potential_celllist
+ *	@see ::ppPotential
+ */
 __device__ float calculatePotentialCell(int3 gridPos, uint index, float4 pos, float4 *sortedPos, uint *cellStart, uint *cellEnd) {
 	uint gridHash = calcGridHash(gridPos);
 
@@ -491,6 +514,18 @@ __global__ void calculate_forces_celllist (	float4 *d_a4, float *virial, float4 
 	virial[originalIndex] = acc.w;
 }
 
+/**
+ *	@brief Kernel that calculates potential using the celllist approach.
+ *	For every particle determine the neighboring cells, 
+ *	than calculate the potential for that cell using ::calculatePotentialCell
+ *	@param[out] pot array with potential contribution of each particle
+	@param[in] gridParticleIndex index of sorted particles
+	@param[in] cellStart array with start of each cell
+	@param[in] cellEnd array with end of each cell
+ *	@param[in] sortedPos sorted array with position of each particle
+ *	@param[in] numParticles number of particles
+ *	@see ::calculatePotentialCell
+ */
 __global__ void calculate_potential_celllist (	float *pot, float4 *sortedPos, 
 						uint *gridParticleIndex,
 						uint *cellStart, uint *cellEnd,

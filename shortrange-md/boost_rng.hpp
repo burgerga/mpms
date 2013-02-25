@@ -1,3 +1,10 @@
+/**
+	@file boost_rng.hpp
+	@brief Interface for the BoostRNG class.
+	A random number generator that uses the mersenne twister from the boost libraries
+	@see BoostRNG
+	@see boost_rng.cpp
+*/
 #pragma once
 #ifndef BOOST_RNG_H
 #define BOOST_RNG_H
@@ -37,9 +44,9 @@ public:
 		Because the variate_generator does not have a empty constructor,
 		and uses a reference to the BoostRNG::rng, 
 		all variables are initialized using initializer lists
-		@param seed the seed for the BoostRNG::rng
+		@param _seed the seed for the BoostRNG::rng
 	*/
-	BoostRNG(uint seed);
+	BoostRNG(uint _seed);
 	/**
 		Returns a number from a uniform distribution.
 		Min and max of the distribution are set in the constructor.

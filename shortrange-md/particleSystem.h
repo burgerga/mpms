@@ -159,7 +159,7 @@ protected: //data
 	float m_pressure; ///< temperature of the system
 	//@}
 
-	BoostRNG m_rng;
+	BoostRNG m_rng; ///< boost random number generator
 
 };
 
