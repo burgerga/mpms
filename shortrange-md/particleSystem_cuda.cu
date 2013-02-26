@@ -60,7 +60,6 @@ extern "C" {
 		@brief Allocates device memory.
 		Wrapper around cudaMalloc
 		@see <a href="http://developer.download.nvidia.com/compute/cuda/4_2/rel/toolkit/docs/online/group__CUDART__MEMORY_gc63ffd93e344b939d6399199d8b12fef.html#gc63ffd93e344b939d6399199d8b12fef">cudaMalloc</a> 
-		@todo see if size_t causes problems
 	*/
 	void allocateDeviceArray(void **devPtr, int size)
 	{
@@ -243,76 +242,6 @@ extern "C" {
 		thrust::sort_by_key(	thrust::device_ptr<uint>(dGridParticleHash),
 					thrust::device_ptr<uint>(dGridParticleHash + numParticles),
 					thrust::device_ptr<uint>(dGridParticleIndex));
-	}
-
-	/**
-		@brief Calculates the virial.
-		Uses the virial contributions that were computed as a side product of the acceleration computation.
-		First converts the raw pointer to @c thrust::device_ptr then uses @c thrust::reduce to sum the values.
-		@param[in] vir the array with virial contributions
-		@param[in] numParticles number of particles
-		@returns the virial 
-		@see <a href="http://docs.thrust.googlecode.com/hg/classthrust_1_1device__ptr.html">thrust::device_ptr</a>
-		@see <a href="http://docs.thrust.googlecode.com/hg/group__reductions.html#ga69434d74f2e6117040fb38d1a28016c2">thrust::reduce</a>
-		@todo doc: include proper formula
-		@todo use thrustReduce instead
-	*/
-	float calcVirial(float *vir, uint numParticles) {
-		thrust::device_ptr<float> tvir(vir);
-		return 0.5f*thrust::reduce(tvir, tvir+numParticles);
-	}
-
-	/**
-		@brief Calculates the kinetic energy.
-		Uses the kinetic energy contributions that were computed in ::integrateSystem2
-		First converts the raw pointer to @c thrust::device_ptr then uses @c thrust::reduce to sum the values.
-		@param[in] ke the array with kinetic energy contributions
-		@param[in] numParticles number of particles
-		@returns the kinetic energy of the system
-		@see <a href="http://docs.thrust.googlecode.com/hg/classthrust_1_1device__ptr.html">thrust::device_ptr</a>
-		@see <a href="http://docs.thrust.googlecode.com/hg/group__reductions.html#ga69434d74f2e6117040fb38d1a28016c2">thrust::reduce</a>
-		@todo use thrustReduce instead
-	*/
-	float calcKinEnergy(float *ke, uint numParticles) {
-		thrust::device_ptr<float> tke(ke);
-		return 0.5f*thrust::reduce(tke, tke+numParticles);
-	}
-
-	/**
-		@brief scales the momentum of the system to the desired temperature.
-		Calculates the instanteneous temperature by @f$ K*2/3*n@f$, 
-		where @c K is the kinetic energy and @c n the number particles.
-		Then computes the scalefactor by @f$ \sqrt{T_b/T} @f$, 
-		where @f$ T_b @f$  is the desired (heat bath) temperature, and @f$ T @f$ the instanteneous temperature.
-		Then does @c thrust::transform on the velocities of the particles, 
-		the functor <tt> thrust::multiplies<T>() </tt> is used to multiply the velocities with the scaling factor.
-		@note The use of @c thrust::constant_iterator in @c thrust::transform saves both bandwith and memory capacity sinds it represents an array of size @p numParticles, but is not explicitly stored.
-		@param[in,out] vel velocities of the particles
-		@param[in] ke kinetic energy
-		@param[in] numParticles number of particles
-		@param[in] temperature desired temperature
-		@todo replaced by scaleArray in testing branch
-		@see <a href="http://docs.thrust.googlecode.com/hg/group__transformations.html#gacbd546527729f24f27dc44e34a5b8f73">thrust::transform</a>
-		@see <a href="http://docs.thrust.googlecode.com/hg/classthrust_1_1constant__iterator.html">thrust::constant_iterator</a>
-		@see <a href="http://docs.thrust.googlecode.com/hg/structthrust_1_1multiplies.html">thrust::multiplies</a>
-	*/
-	void scaleMomentum(float *vel, float ke, uint numParticles, float temperature) {
-		thrust::device_ptr<float4> tvel((float4 *)vel);
-		//calculate instanteneous temperature
-		float instatemp = ke*2/(3*numParticles);
-		//compute scalefactor
-		float scalefactor = sqrtf(temperature/instatemp);
-		//use thrust transform to multiply every particles velocity with the scalefactor in parallel
-		thrust::transform(	
-				//begin and end of the array to transform
-				tvel, tvel + numParticles,
-				/*array to multiply with 
-				(the use of constant_iterator avoids wasting space on a array filled with constant value) */
-				thrust::make_constant_iterator(make_float4(scalefactor)),
-				//the begin of the array in which to store the result (in this case overwrites the old array)
-				tvel,
-				//the functor to call for the transformation, in this case we want to multiply two float4's
-				thrust::multiplies<float4>() );
 	}
 
 	/**

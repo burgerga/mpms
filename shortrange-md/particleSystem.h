@@ -46,7 +46,7 @@ public:
 
 	void startMDSimulation(uint equilibration, uint iterations, SimulationMode mode, float deltaTime);
 	void startMCSimulation(uint equilibration, uint iterations, SimulationMode mode, float deltaTime);
-	void startMCSimulationNPT(uint equilibration, uint iterations, SimulationMode mode, float deltaTime);
+	void startMCSimulationNPT(uint equilibration, uint iterations, SimulationMode mode, float deltaTime, float pressure, float dlnV);
 	void MDstep(SimulationMode mode, float deltaTime);
 	
 	void resetPos(ParticleConfig config);
@@ -84,7 +84,7 @@ protected: //methods
 	void _initialize(uint numParticles);
 	void _finalize();
 
-	void initGrid(uint *size, float spacing, uint numParticles);
+	void initGrid(uint *size, float spacing);
 
 protected: //data
 	

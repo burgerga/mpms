@@ -92,7 +92,6 @@ ParticleSystem::~ParticleSystem() {
 	Seeds random number generator, allocates memory for CPU and GPU arrays 
 	and copies ParticleSystem::m_params (instance of SimParams) to constant memory.
 	Finally sets ParticleSystem::m_bInitialized to true
-	@todo change to the boost number generator
 */
 void ParticleSystem::_initialize(uint numParticles) {
 	assert(!m_bInitialized);
@@ -173,16 +172,15 @@ void ParticleSystem::_finalize() {
 
 /**
 	@brief The actual MC simulation.
-	@todo DOC: finish documentation, start here
 	@param[in] equilibrationIter number of equilibration cycles
 	@param[in] iterations number of measurement cycles
 	@param[in] mode simulation mode (nbody or celllists)
 	@param[in] deltaTime timestep to be used in the discretization
 	@see ParticleSystem::MDstep
-	@todo see if timestep can be included in SimParam
 	@todo include parameter to set number of output files
 	@todo maybe make the acceleration a virtual function
 	@todo add simulationmode
+	@warning only does celllists
 */
 void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
@@ -302,14 +300,14 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 	@param[in] iterations number of measurement cycles
 	@param[in] mode simulation mode (nbody or celllists)
 	@param[in] deltaTime timestep to be used in the discretization
+	@param[in] pressure the desired pressure 
+	@param[in] dlnV log volume displacement to be used in trial volume moves
 	@see ParticleSystem::MDstep
 	@todo see if timestep can be included in SimParam
 	@todo include parameter to set number of output files
 	@todo add simulationmode
-	@todo add pressure as parameter
-	@todo properly set dlnV in volume move
 */
-void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime) {
+void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime, float pressure, float dlnV) {
 	assert(m_bInitialized);
 
 	//add space to store backup of positions
@@ -436,7 +434,6 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			float oldVirial = m_virial;
 			
 			//determine new box size and scalefactor
-			float dlnV = 0.05; 
 			float oldV = m_boxSize.x * m_boxSize.y * m_boxSize.z;
 			float lnOldV = logf(oldV);
 			float lnNewV = lnOldV + dlnV*(m_rng.uniform()-0.5);
@@ -531,7 +528,6 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			float diffTotalEnergy = newPE - oldPE;
 
 			//calculate acceptance
-			float pressure = 9.12f;
 			float acceptprob = expf(-(1.0/m_temperature)*(diffTotalEnergy + pressure*(newV - oldV)) + (m_numParticles+1)*(lnNewV-lnOldV));
 			int accept = 1;
 			if(m_rng.uniform() >= acceptprob) accept=0;
@@ -689,15 +685,14 @@ void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, 
 			-# reorder data into sorted order and determine cell begin and end ::reorderDataAndFindCellStart
 			-# actual acceleration computation with ::accelerateCelllists
 	-# Second Verlet Integration step ::integrateSystem2
-	-# Calculate virial ::calcVirial
-	-# Calculate kinetic energy ::calcKinEnergy
+	-# Calculate virial ::thrustReduce
+	-# Calculate kinetic energy ::thrustReduce
 	-# Calculate pressure and apply correction
-	-# Scale momenta ::scaleMomentum
+	-# Scale momenta using ::scaleArray
 	.
 	@param[in] mode nbody or celllist approach
 	@param[in] deltaTime timestep
-	@todo remove dirty hack for timing
-	@todo check linking in doxygen
+	@todo remove timing code
 	@todo slim down for better performance in NPT MC 
 */
 void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
@@ -915,29 +910,19 @@ void ParticleSystem::setArray(ParticleArray array, const float *data, int start,
 	Called from ParticleSystem::resetPos
 	@param[in] size the size of the particle grid
 	@param[in] spacing spacing between the particles
-	@param[in] numParticles number of particles
-	@todo use m_numParticles instead
-	@todo remove spacing?
-	@todo use Gaussian for velocities
-	@todo check if pos[i*4+3] = radius is important
 	@warning cubic box/grid assumed
 	@see ParticleSystem::resetPos
 */
-void ParticleSystem::initGrid(uint *size, float spacing, uint numParticles) { 
+void ParticleSystem::initGrid(uint *size, float spacing) { 
 	for(uint z = 0; z<size[2]; ++z) {
 		for(uint y = 0; y<size[1]; ++y) {
 			for(uint x = 0; x<size[0]; ++x) {
 				uint i = (z*size[1]*size[0]) + (y*size[0]) + x;
-				if(i < numParticles) {
+				if(i < m_numParticles) {
 					m_hPos[i*4+0] = spacing * (x+0.5f);	
 					m_hPos[i*4+1] = spacing * (y+0.5f);	
 					m_hPos[i*4+2] = spacing * (z+0.5f);	
-					m_hPos[i*4+3] = 1.0f;
-
-					m_hVel[i*4+0] = 0.0f;	
-					m_hVel[i*4+1] = 0.0f;	
-					m_hVel[i*4+2] = 0.0f;	
-					m_hVel[i*4+3] = 0.0f;	
+					m_hPos[i*4+3] = 0.0f; //filler for coalescence
 				}
 			}
 		}
@@ -947,11 +932,10 @@ void ParticleSystem::initGrid(uint *size, float spacing, uint numParticles) {
 /**
 	@brief Resets particle positions.
 	If @p config is @c CONFIG_GRID call ParticleSystem::initGrid.
-	Also calls ParticleSystem::resetVel.
 	@param[in] config random or on a grid
 	@see ParticleSystem::initGrid
 	@see ParticleSystem::resetVel
-	@todo use boost rng
+	@warning also resets velocity by calling ParticleSystem::resetVel
 */
 void ParticleSystem::resetPos(ParticleConfig config) {
 	switch(config) {
@@ -963,7 +947,7 @@ void ParticleSystem::resetPos(ParticleConfig config) {
 			uint gridSize[3];
 			gridSize[0] = gridSize[1] = gridSize[2] = s;
 			float spacing = m_boxSize.x/gridSize[0];
-			initGrid(gridSize, spacing, m_numParticles);
+			initGrid(gridSize, spacing);
 			break;
 		}
 		case CONFIG_RANDOM:
@@ -973,7 +957,7 @@ void ParticleSystem::resetPos(ParticleConfig config) {
 				m_hPos[p++] = m_rng.uniform();
 				m_hPos[p++] = m_rng.uniform();
 				m_hPos[p++] = m_rng.uniform();
-				m_hPos[p++] = 1.0f; //radius
+				m_hPos[p++] = 0.0f; //filler for coalescence
 			}
 			break;
 		}

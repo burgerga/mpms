@@ -348,7 +348,10 @@ void calcHashD(uint   *gridParticleHash,
 
 /**
  *	@brief Reorders sorted particles and determine cells.
- *	Particles are sorted by ::sortParticles.
+ *	Particles are sorted by ::sortParticles, which sorts the hashes in @p gridParticleHash.
+ * 	The sort permutation is stored in @p gridParticleIndex.
+ *	Determines start and stop of each cell by checking if neighboring hashes differ, if they differ we have a new cell.
+ *	Finally puts the particle positions in @p oldPos in sorted order in @p sortedPos. 
  *	@param[out] cellStart array with start of each cell
  *	@param[out] cellEnd array with end of each cell
  *	@param[out] sortedPos sorted positions
@@ -356,8 +359,6 @@ void calcHashD(uint   *gridParticleHash,
  *	@param[in] gridParticleIndex sorted particle indices
  *	@param[in] oldPos unsorted particle positions
  *	@param[in] numParticles number of particles
- *	@todo check if removed extra parameters do anything
- *	@todo explain how it works
  */
 __global__
 void reorderDataAndFindCellStartD(uint   *cellStart,        
@@ -407,6 +408,7 @@ void reorderDataAndFindCellStartD(uint   *cellStart,
 		    cellEnd[sharedHash[threadIdx.x]] = index;
 	    }
 
+	    //last hash is always the end of a cell
 	    if (index == numParticles - 1)
 	    {
 		cellEnd[hash] = index + 1;

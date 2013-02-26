@@ -24,6 +24,8 @@
 #define TEMP 2.0f
 #define OUTDIR "out"
 #define CUTOFF 2.5
+#define PRESSURE 1.75
+#define DLNV 0.1 
 /**@}*/
 
 /**
@@ -38,6 +40,8 @@ float density;
 float temperature;
 float cutoff;
 std::string outdir;
+float pressure;
+float dlnV;
 /**@}*/
 
 ///The particle system
@@ -46,15 +50,6 @@ ParticleSystem *psystem = NULL;
 extern "C" void cudaInit(int cmdArgDevice);
 extern "C" bool checkDeviceCapabilities(int major, int minor);
 
-/**
-	@brief random number generator
-	@returns uniform random number between 0,1 as float
-	@todo replace by boost rng
-*/
-inline float frand() {
-	return rand() / (float) RAND_MAX;
-}
-	
 /**
  	@brief main function, what's there to say ;)
 	Checks if CUDA device is present and has the right compute capabilities (>= 2.0).
@@ -76,6 +71,8 @@ int main(int argc, char **argv) {
 	temperature = TEMP;
 	cutoff = CUTOFF;
 	outdir = OUTDIR;
+	pressure = PRESSURE;
+	dlnV = DLNV;
 	//bool bNbody = true;
 	bool bNbody = false;
 	int device = -1;
@@ -125,14 +122,8 @@ int main(int argc, char **argv) {
 	if(bNbody) { //nbody
 		psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::NBODY, deltaTime);
 	} else { //celllists
-		//TODO temp 
-		//float ndensity = 0.6;
-		//float3 nboxSize = make_float3(powf(numParticles/ndensity, 1.0f/3.0f));
-		//TODO cubic
-		//float scalefactor = nboxSize.x / boxSize.x;
-		//psystem->scaleBox(ParticleSystem::CELLLIST, scalefactor, numParticles);
 		//psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
-		psystem->startMCSimulationNPT(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
+		psystem->startMCSimulationNPT(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime, pressure, dlnV);
 	}
 	//clean up
 	printf("Cleaning up...\n");
