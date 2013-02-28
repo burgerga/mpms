@@ -438,7 +438,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			float lnOldV = logf(oldV);
 			float lnNewV = lnOldV + dlnV*(m_rng.uniform()-0.5);
 			float newV = expf(lnNewV);
-			float newBoxsize = powf(newV,0.333333333);
+			float newBoxsize = powf(newV,1.0f/3.0f);
 			float scalefactor = newBoxsize / m_boxSize.x;
 
 			//backup old positions
