@@ -16,16 +16,16 @@
 	@name Default parameters
 	@{
 */
-#define NUM_PARTICLES 1000
+#define NUM_PARTICLES 1024
 #define NUM_EQUILIBRATION 100000
 #define NUM_ITER 100000
 #define TIMESTEP 0.003f
-#define DENSITY 0.8f
+#define DENSITY 0.5f
 #define TEMP 2.0f
 #define OUTDIR "out"
-#define CUTOFF 2.5
-#define PRESSURE 1.75
-#define DLNV 0.1 
+#define CUTOFF 2.5f
+#define PRESSURE 1.75f
+#define DLNV 0.1f
 /**@}*/
 
 /**
@@ -78,7 +78,7 @@ int main(int argc, char **argv) {
 	int device = -1;
 
 	device = atoi(argv[1]);
-	density = atof(argv[2]);
+	pressure = atof(argv[2]);
 	numParticles = atoi(argv[3]);
 
 	//setup cuda device
