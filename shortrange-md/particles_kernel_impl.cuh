@@ -325,6 +325,8 @@ __device__ float calculatePotentialCell(int3 gridPos, uint index, float4 pos, fl
  * 	@param[out] gridParticleHash array containing the particles hashes
  *	@param[out] gridParticleIndex array containing the order of the particles
  *	@todo check volatile
+ 	@see ::calcGridPos
+	@see ::calcGridHash
  */
 __global__
 void calcHashD(uint   *gridParticleHash,  
