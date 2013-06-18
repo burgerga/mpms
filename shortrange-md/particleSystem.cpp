@@ -363,7 +363,9 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 
 		//test ratio particle/volume moves
 		float randnr = m_rng.uniform();
-		if(randnr < 0.9) { /*trial move*/
+		//int randnr = (int) (m_rng.uniform()*(m_numParticles+1));
+		//if(randnr < m_numParticles) { /*trial move*/
+		if(randnr < 0.90) { /*trial move*/
 			
 			//backup old values
 			float oldPE = m_potentialEnergy;
