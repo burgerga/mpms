@@ -12,7 +12,7 @@
 
 #include "../cuda_helper/cutil_math.h"
 #include "error_analysis.hpp" //code for computing standard error
-//#include "../cuda_helper/cuda_timer.cuh" //code for timing
+#include "../cuda_helper/cuda_timer.cuh" //code for timing
 
 #include <fstream> 			//for ofstream
 #include <boost/format.hpp>		//format io
@@ -310,10 +310,14 @@ void ParticleSystem::startMCSimulation(uint equilibrationIter, uint iterations, 
 void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime, float pressure, float dlnV) {
 	assert(m_bInitialized);
 
+	EventTimer *cet = new EventTimer(); 
+
 	//add space to store backup of positions
 	float *dPosBackup;
 	int memSize = 4*m_numParticles*sizeof(float);
 	allocateDeviceArray((void **)&dPosBackup, memSize);
+
+	cet->start();
 
 	//calculate hash for all particles
 	calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
@@ -345,10 +349,17 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 	float totalEnergy = m_potentialEnergy + m_kineticEnergy;
 	float initTotalEnergy = totalEnergy; 
 
+	cet->stop();
+	printf("Initialization:\n\t %f s\n",cet->elapsed()/1000);
+
+
 	//cout << "iter\tPE\t\tKE\t\tTE\t\tdrift" << endl;
 	//cout << boost::format("%3d\t%6f\t%6f\t%6f\t%+6f") % 0 % m_potentialEnergy % m_kineticEnergy % initTotalEnergy % 0.0f << endl ;
 
 	uint totalIter = equilibrationIter + iterations;
+
+	int nMovAtt = 0, nMovAcc = 0, nVolAtt = 0, nVolAcc = 0;
+	double totalmcmove = 0, totalmcvol = 0;
 
 	//instantiate error analysis for pressure and density
 	ErrorAnalysis pressureData(iterations);
@@ -366,6 +377,9 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 		//int randnr = (int) (m_rng.uniform()*(m_numParticles+1));
 		//if(randnr < m_numParticles) { /*trial move*/
 		if(randnr < 0.90) { /*trial move*/
+			
+			nMovAtt++;
+			cet->start();
 			
 			//backup old values
 			float oldPE = m_potentialEnergy;
@@ -426,9 +440,16 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 				m_virial = oldVirial ;
 				m_pressure = oldPressure ;
 
+			} else { //accepted
+				nMovAcc++;
 			}
+			cet->stop();
+			totalmcmove += cet->elapsed()/1000;
 			//end trial move
 		} else { //volume move
+
+			nVolAtt++;
+			cet->start();
 
 			//backup old values
 			float oldPE = m_potentialEnergy;
@@ -540,6 +561,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 				m_virial = 0.5f*thrustReduce(m_dVirial, m_numParticles);
 				m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
 				m_pressure += m_pressureCorrection;
+				nVolAcc++;
 			} else { //not accepted, revert to old situation
 				//restore particle data
 				backupArrayDevice(m_dPos, dPosBackup, memSize);
@@ -582,6 +604,9 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 				m_virial = oldVirial ;
 				m_pressure = oldPressure ;
 			}
+
+			cet->stop();
+			totalmcvol += cet->elapsed()/1000;
 		}
 		if(i % 1000 == 0) {
 			cout << i << endl;
@@ -596,6 +621,19 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 	//writeForGL();
 
 	}
+	
+	fprintf(stdout,"Trial moves\n");
+	fprintf(stdout,"\tTotal moves: %d\n",nMovAtt);
+	fprintf(stdout,"\tTotal time: %lf s\n",totalmcmove);
+	fprintf(stdout,"\tAverage time: %lf s\n",totalmcmove/nMovAtt);
+	fprintf(stdout,"\tAcceptance rate: %f\n\n",(double)nMovAcc/nMovAtt); 
+
+	fprintf(stdout,"Volume moves\n");
+	fprintf(stdout,"\tTotal moves: %d\n",nVolAtt);
+	fprintf(stdout,"\tTotal time: %lf s\n",totalmcvol);
+	fprintf(stdout,"\tAverage time: %lf s\n",totalmcvol/nVolAtt);
+	fprintf(stdout,"\tAcceptance rate: %f\n\n",(double)nVolAcc/nVolAtt); 
+
 	cout << boost::format("average pressure = %6f with error %6f \n") % (pressureData.mean()) % (pressureData.error()) ;
 	cout << boost::format("average density = %6f with error %6f \n") % (densityData.mean()) % (densityData.error()) ;
 

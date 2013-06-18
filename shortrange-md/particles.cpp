@@ -17,8 +17,8 @@
 	@{
 */
 #define NUM_PARTICLES 1024
-#define NUM_EQUILIBRATION 100000
-#define NUM_ITER 100000
+#define NUM_EQUILIBRATION 0
+#define NUM_ITER 1000
 #define TIMESTEP 0.003f
 #define DENSITY 0.5f
 #define TEMP 2.0f
