@@ -130,9 +130,15 @@ __device__ int3 calcGridPos(float3 p) {
  */
 __device__ uint calcGridHash(int3 gridPos) {
 	// wrap grid, assumes size is power of 2
-	gridPos.x = gridPos.x & (params.gridSize.x-1);  
-	gridPos.y = gridPos.y & (params.gridSize.y-1);
-	gridPos.z = gridPos.z & (params.gridSize.z-1);
+	//gridPos.x = gridPos.x & (params.gridSize.x-1);  
+	//gridPos.y = gridPos.y & (params.gridSize.y-1);
+	//gridPos.z = gridPos.z & (params.gridSize.z-1);
+	gridPos.x = gridPos.x < 0 ? gridPos.x + params.gridSize.x : gridPos.x;  
+	gridPos.x = gridPos.x >= params.gridSize.x ? gridPos.x - params.gridSize.x : gridPos.x;  
+	gridPos.y = gridPos.y < 0 ? gridPos.y + params.gridSize.y : gridPos.y;  
+	gridPos.y = gridPos.y >= params.gridSize.y ? gridPos.y - params.gridSize.y : gridPos.y;  
+	gridPos.z = gridPos.z < 0 ? gridPos.z + params.gridSize.z : gridPos.z;  
+	gridPos.z = gridPos.z >= params.gridSize.z ? gridPos.z - params.gridSize.z : gridPos.z;  
 	return gridPos.z * params.gridSize.y * params.gridSize.x + gridPos.y * params.gridSize.x + gridPos.x;
 }
 

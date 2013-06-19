@@ -489,14 +489,11 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			m_potentialEnergyCorrection = 8.0f/9.0f * M_PI *m_density * (powf(1/m_cutoff,9)-3.0f*powf(1/m_cutoff,3));
 
 			//check if new grid is needed
-			uint idealGridDim = (uint) (m_boxSize.x / m_cutoff);
-                        uint gridDim = 4;
-                        if(idealGridDim < gridDim) {
+			uint gridDim = (uint) (m_boxSize.x / m_cutoff);
+                        if(gridDim < 3) {
                                 printf("system too small for celllists\n");
                                 exit(EXIT_FAILURE);
                         }
-                        while(gridDim <= idealGridDim) gridDim *= 2;
-                        gridDim /= 2;
                         m_gridSize = make_uint3(gridDim);
 			//TODO cubic
 			float cellSize = m_boxSize.x / m_gridSize.x;

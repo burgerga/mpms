@@ -17,8 +17,8 @@
 	@{
 */
 #define NUM_PARTICLES 1024
-#define NUM_EQUILIBRATION 0
-#define NUM_ITER 1000
+#define NUM_EQUILIBRATION 20000
+#define NUM_ITER 30000
 #define TIMESTEP 0.003f
 #define DENSITY 0.5f
 #define TEMP 2.0f
@@ -102,16 +102,12 @@ int main(int argc, char **argv) {
 		cutoff = boxSize.x /2.0f;
 		gridSize = make_uint3(0);
 	} else { //celllists
-		uint idealGridDim = (uint) (boxSize.x / cutoff);
-		printf("ideal grid dim: %d\n", idealGridDim);
-		uint gridDim = 4;
-		if(idealGridDim < gridDim) {
+		uint gridDim = (uint) (boxSize.x / cutoff);
+		printf("grid dim: %d\n", gridDim);
+		if(gridDim < 3) {
 			printf("system too small for celllists\n");
 			return EXIT_FAILURE;
 		}
-		while(gridDim <= idealGridDim) gridDim *= 2;
-		gridDim /= 2;
-		printf("usable grid dim: %d\n", gridDim);
 		gridSize = make_uint3(gridDim);
 	}
 
