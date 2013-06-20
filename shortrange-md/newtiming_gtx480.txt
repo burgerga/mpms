@@ -1,0 +1,412 @@
+running 1024
+./particles Starting...
+Initializing CUDA...
+gpuDeviceInit() CUDA Device [0]: "GeForce GTX 480
+GPU Device 0: "GeForce GTX 480" with compute capability 2.0
+> Device 0: < GeForce GTX 480 >, Compute SM 2.0 detected
+Initializing particle system...
+grid dim: 5
+-0.267717
+Starting simulation...
+Initialization:
+	 0.000970 s
+1000
+density: 0.900472
+pressure: 9.135007
+Trial moves
+	Total moves: 905
+	Total time: 7.840570 s
+	Average time: 0.008664 s
+	Acceptance rate: 0.975691
+
+Volume moves
+	Total moves: 95
+	Total time: 0.052193 s
+	Average time: 0.000549 s
+	Acceptance rate: 0.357895
+
+average pressure = 6.736220 with error 0.986043 
+average density = 0.767213 with error 0.050349 
+Cleaning up...
+Exiting...
+
+real	0m9.440s
+user	0m7.635s
+sys	0m1.573s
+./particles Starting...
+Initializing CUDA...
+gpuDeviceInit() CUDA Device [0]: "GeForce GTX 480
+GPU Device 0: "GeForce GTX 480" with compute capability 2.0
+> Device 0: < GeForce GTX 480 >, Compute SM 2.0 detected
+Initializing particle system...
+grid dim: 5
+-0.267717
+Starting simulation...
+Initialization:
+	 0.000980 s
+1000
+density: 0.900472
+pressure: 9.135007
+Trial moves
+	Total moves: 905
+	Total time: 7.867663 s
+	Average time: 0.008694 s
+	Acceptance rate: 0.975691
+
+Volume moves
+	Total moves: 95
+	Total time: 0.052267 s
+	Average time: 0.000550 s
+	Acceptance rate: 0.357895
+
+average pressure = 6.736220 with error 0.986043 
+average density = 0.767213 with error 0.050349 
+Cleaning up...
+Exiting...
+
+real	0m9.462s
+user	0m7.654s
+sys	0m1.591s
+./particles Starting...
+Initializing CUDA...
+gpuDeviceInit() CUDA Device [0]: "GeForce GTX 480
+GPU Device 0: "GeForce GTX 480" with compute capability 2.0
+> Device 0: < GeForce GTX 480 >, Compute SM 2.0 detected
+Initializing particle system...
+grid dim: 5
+-0.267717
+Starting simulation...
+Initialization:
+	 0.000974 s
+1000
+density: 0.900472
+pressure: 9.135007
+Trial moves
+	Total moves: 905
+	Total time: 7.860488 s
+	Average time: 0.008686 s
+	Acceptance rate: 0.975691
+
+Volume moves
+	Total moves: 95
+	Total time: 0.052334 s
+	Average time: 0.000551 s
+	Acceptance rate: 0.357895
+
+average pressure = 6.736220 with error 0.986043 
+average density = 0.767213 with error 0.050349 
+Cleaning up...
+Exiting...
+
+real	0m9.460s
+user	0m7.661s
+sys	0m1.573s
+running 10240
+./particles Starting...
+Initializing CUDA...
+gpuDeviceInit() CUDA Device [0]: "GeForce GTX 480
+GPU Device 0: "GeForce GTX 480" with compute capability 2.0
+> Device 0: < GeForce GTX 480 >, Compute SM 2.0 detected
+Initializing particle system...
+grid dim: 10
+-0.267716
+Starting simulation...
+Initialization:
+	 0.002190 s
+1000
+density: 0.906766
+pressure: 9.396452
+Trial moves
+	Total moves: 898
+	Total time: 21.765174 s
+	Average time: 0.024237 s
+	Acceptance rate: 0.895323
+
+Volume moves
+	Total moves: 102
+	Total time: 0.139315 s
+	Average time: 0.001366 s
+	Acceptance rate: 0.284314
+
+average pressure = 6.387352 with error 1.108539 
+average density = 0.782880 with error 0.046956 
+Cleaning up...
+Exiting...
+
+real	0m23.475s
+user	0m15.946s
+sys	0m7.279s
+./particles Starting...
+Initializing CUDA...
+gpuDeviceInit() CUDA Device [0]: "GeForce GTX 480
+GPU Device 0: "GeForce GTX 480" with compute capability 2.0
+> Device 0: < GeForce GTX 480 >, Compute SM 2.0 detected
+Initializing particle system...
+grid dim: 10
+-0.267716
+Starting simulation...
+Initialization:
+	 0.002172 s
+1000
+density: 0.906766
+pressure: 9.396452
+Trial moves
+	Total moves: 898
+	Total time: 21.761658 s
+	Average time: 0.024233 s
+	Acceptance rate: 0.895323
+
+Volume moves
+	Total moves: 102
+	Total time: 0.139190 s
+	Average time: 0.001365 s
+	Acceptance rate: 0.284314
+
+average pressure = 6.387352 with error 1.108539 
+average density = 0.782880 with error 0.046956 
+Cleaning up...
+Exiting...
+
+real	0m23.458s
+user	0m16.002s
+sys	0m7.219s
+./particles Starting...
+Initializing CUDA...
+gpuDeviceInit() CUDA Device [0]: "GeForce GTX 480
+GPU Device 0: "GeForce GTX 480" with compute capability 2.0
+> Device 0: < GeForce GTX 480 >, Compute SM 2.0 detected
+Initializing particle system...
+grid dim: 10
+-0.267716
+Starting simulation...
+Initialization:
+	 0.002172 s
+1000
+density: 0.906766
+pressure: 9.396452
+Trial moves
+	Total moves: 898
+	Total time: 21.738012 s
+	Average time: 0.024207 s
+	Acceptance rate: 0.895323
+
+Volume moves
+	Total moves: 102
+	Total time: 0.139198 s
+	Average time: 0.001365 s
+	Acceptance rate: 0.284314
+
+average pressure = 6.387352 with error 1.108539 
+average density = 0.782880 with error 0.046956 
+Cleaning up...
+Exiting...
+
+real	0m23.419s
+user	0m15.966s
+sys	0m7.229s
+running 102400
+./particles Starting...
+Initializing CUDA...
+gpuDeviceInit() CUDA Device [0]: "GeForce GTX 480
+GPU Device 0: "GeForce GTX 480" with compute capability 2.0
+> Device 0: < GeForce GTX 480 >, Compute SM 2.0 detected
+Initializing particle system...
+grid dim: 23
+-0.267716
+Starting simulation...
+Initialization:
+	 0.007388 s
+1000
+density: 0.905689
+pressure: 9.465573
+Trial moves
+	Total moves: 906
+	Total time: 98.639415 s
+	Average time: 0.108874 s
+	Acceptance rate: 0.665563
+
+Volume moves
+	Total moves: 94
+	Total time: 0.552524 s
+	Average time: 0.005878 s
+	Acceptance rate: 0.287234
+
+average pressure = 6.877427 with error 1.005393 
+average density = 0.807751 with error 0.042105 
+Cleaning up...
+Exiting...
+
+real	1m40.775s
+user	1m29.336s
+sys	0m11.182s
+./particles Starting...
+Initializing CUDA...
+gpuDeviceInit() CUDA Device [0]: "GeForce GTX 480
+GPU Device 0: "GeForce GTX 480" with compute capability 2.0
+> Device 0: < GeForce GTX 480 >, Compute SM 2.0 detected
+Initializing particle system...
+grid dim: 23
+-0.267716
+Starting simulation...
+Initialization:
+	 0.007413 s
+1000
+density: 0.905689
+pressure: 9.465573
+Trial moves
+	Total moves: 906
+	Total time: 98.617470 s
+	Average time: 0.108849 s
+	Acceptance rate: 0.665563
+
+Volume moves
+	Total moves: 94
+	Total time: 0.552776 s
+	Average time: 0.005881 s
+	Acceptance rate: 0.287234
+
+average pressure = 6.877427 with error 1.005393 
+average density = 0.807751 with error 0.042105 
+Cleaning up...
+Exiting...
+
+real	1m40.758s
+user	1m29.318s
+sys	0m11.191s
+./particles Starting...
+Initializing CUDA...
+gpuDeviceInit() CUDA Device [0]: "GeForce GTX 480
+GPU Device 0: "GeForce GTX 480" with compute capability 2.0
+> Device 0: < GeForce GTX 480 >, Compute SM 2.0 detected
+Initializing particle system...
+grid dim: 23
+-0.267716
+Starting simulation...
+Initialization:
+	 0.007412 s
+1000
+density: 0.905689
+pressure: 9.465573
+Trial moves
+	Total moves: 906
+	Total time: 98.632293 s
+	Average time: 0.108866 s
+	Acceptance rate: 0.665563
+
+Volume moves
+	Total moves: 94
+	Total time: 0.552795 s
+	Average time: 0.005881 s
+	Acceptance rate: 0.287234
+
+average pressure = 6.877427 with error 1.005393 
+average density = 0.807751 with error 0.042105 
+Cleaning up...
+Exiting...
+
+real	1m40.766s
+user	1m29.453s
+sys	0m11.067s
+running 1024000
+./particles Starting...
+Initializing CUDA...
+gpuDeviceInit() CUDA Device [0]: "GeForce GTX 480
+GPU Device 0: "GeForce GTX 480" with compute capability 2.0
+> Device 0: < GeForce GTX 480 >, Compute SM 2.0 detected
+Initializing particle system...
+grid dim: 50
+-0.267716
+Starting simulation...
+Initialization:
+	 0.052008 s
+1000
+density: 0.885352
+pressure: 9.132191
+Trial moves
+	Total moves: 908
+	Total time: 836.008245 s
+	Average time: 0.920714 s
+	Acceptance rate: 0.125551
+
+Volume moves
+	Total moves: 92
+	Total time: 4.758601 s
+	Average time: 0.051724 s
+	Acceptance rate: 0.250000
+
+average pressure = 6.754399 with error 1.171732 
+average density = 0.767640 with error 0.046106 
+Cleaning up...
+Exiting...
+
+real	14m2.633s
+user	13m47.815s
+sys	0m14.485s
+./particles Starting...
+Initializing CUDA...
+gpuDeviceInit() CUDA Device [0]: "GeForce GTX 480
+GPU Device 0: "GeForce GTX 480" with compute capability 2.0
+> Device 0: < GeForce GTX 480 >, Compute SM 2.0 detected
+Initializing particle system...
+grid dim: 50
+-0.267716
+Starting simulation...
+Initialization:
+	 0.051983 s
+1000
+density: 0.885352
+pressure: 9.132191
+Trial moves
+	Total moves: 908
+	Total time: 836.015587 s
+	Average time: 0.920722 s
+	Acceptance rate: 0.125551
+
+Volume moves
+	Total moves: 92
+	Total time: 4.759354 s
+	Average time: 0.051732 s
+	Acceptance rate: 0.250000
+
+average pressure = 6.754399 with error 1.171732 
+average density = 0.767640 with error 0.046106 
+Cleaning up...
+Exiting...
+
+real	14m2.652s
+user	13m47.802s
+sys	0m14.518s
+./particles Starting...
+Initializing CUDA...
+gpuDeviceInit() CUDA Device [0]: "GeForce GTX 480
+GPU Device 0: "GeForce GTX 480" with compute capability 2.0
+> Device 0: < GeForce GTX 480 >, Compute SM 2.0 detected
+Initializing particle system...
+grid dim: 50
+-0.267716
+Starting simulation...
+Initialization:
+	 0.051947 s
+1000
+density: 0.885352
+pressure: 9.132191
+Trial moves
+	Total moves: 908
+	Total time: 836.741496 s
+	Average time: 0.921521 s
+	Acceptance rate: 0.125551
+
+Volume moves
+	Total moves: 92
+	Total time: 4.757813 s
+	Average time: 0.051715 s
+	Acceptance rate: 0.250000
+
+average pressure = 6.754399 with error 1.171732 
+average density = 0.767640 with error 0.046106 
+Cleaning up...
+Exiting...
+
+real	14m3.366s
+user	13m48.658s
+sys	0m14.357s
