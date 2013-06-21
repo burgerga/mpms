@@ -359,6 +359,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 	uint totalIter = equilibrationIter + iterations;
 
 	int nMovAtt = 0, nMovAcc = 0, nVolAtt = 0, nVolAcc = 0;
+	int  niVolAtt = 0, niVolAcc = 0;
 	double totalmcmove = 0, totalmcvol = 0;
 
 	//instantiate error analysis for pressure and density
@@ -449,6 +450,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 		} else { //volume move
 
 			nVolAtt++;
+			niVolAtt++;
 			cet->start();
 
 			//backup old values
@@ -559,6 +561,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 				m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
 				m_pressure += m_pressureCorrection;
 				nVolAcc++;
+				niVolAcc++;
 			} else { //not accepted, revert to old situation
 				//restore particle data
 				backupArrayDevice(m_dPos, dPosBackup, memSize);
@@ -605,6 +608,19 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			cet->stop();
 			totalmcvol += cet->elapsed()/1000;
 		}
+		
+		if(i <= equilibrationIter && i % 10 == 0) {
+			double accratio = (double) niVolAcc / niVolAtt;
+			if(accratio < 0.25){
+				dlnV *= 0.95;
+			} else {
+				dlnV *= 1.05;
+			}
+			printf("dlnv changed to %f\n",dlnV);
+			niVolAtt = 0;
+			niVolAcc = 0;
+		}
+
 		if(i % 1000 == 0) {
 			cout << i << endl;
 			cout << boost::format("density: %f\n") % (m_density);
