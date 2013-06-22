@@ -610,13 +610,15 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 		}
 		
 		if(i <= equilibrationIter && i % 10 == 0) {
-			double accratio = (double) niVolAcc / niVolAtt;
-			if(accratio < 0.25){
-				dlnV *= 0.95;
-			} else {
-				dlnV *= 1.05;
+			if(niVolAtt != 0){
+				double accratio = (double) niVolAcc / niVolAtt;
+				if(accratio < 0.25 && dlnV > 0.01){
+					dlnV *= 0.95;
+				} else if (accratio > 0.25 && dlnV < 0.2){
+					dlnV *= 1.05;
+				}
+				printf("dlnv changed to %f\n",dlnV);
 			}
-			printf("dlnv changed to %f\n",dlnV);
 			niVolAtt = 0;
 			niVolAcc = 0;
 		}
