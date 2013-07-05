@@ -77,7 +77,7 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 	m_density = m_numParticles/(m_boxSize.x*m_boxSize.y*m_boxSize.z);
 	m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
 	m_potentialEnergyCorrection = 8.0f/9.0f * M_PI *m_density * (powf(1/m_cutoff,9)-3.0f*powf(1/m_cutoff,3));
-	m_potentialEnergyCorrection += M_PI * m_cutoff * m_cutoff * m_density * 0.5f * m_params.potentialCorrection;
+	m_potentialEnergyCorrection += 4.0f/3.0f*M_PI * m_cutoff * m_cutoff * m_cutoff * m_density * 0.5f * m_params.potentialCorrection;
 	cout << m_potentialEnergyCorrection << endl;
 
 	_initialize(numParticles);
@@ -490,7 +490,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			//setup new corrections for pressure and potential
 			m_pressureCorrection = 16.0f/3.0f * M_PI *m_density*m_density * (2.0f/3.0f*powf(1/m_cutoff,9)-powf(1/m_cutoff,3));
 			m_potentialEnergyCorrection = 8.0f/9.0f * M_PI *m_density * (powf(1/m_cutoff,9)-3.0f*powf(1/m_cutoff,3));
-			m_potentialEnergyCorrection += M_PI * m_cutoff * m_cutoff * m_density * 0.5f * m_params.potentialCorrection;
+			m_potentialEnergyCorrection += 4.0f/3.0f*M_PI * m_cutoff * m_cutoff * m_cutoff * m_density * 0.5f * m_params.potentialCorrection;
 
 			//check if new grid is needed
 			uint gridDim = (uint) (m_boxSize.x / m_cutoff);
