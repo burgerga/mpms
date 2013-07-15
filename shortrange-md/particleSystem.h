@@ -89,6 +89,7 @@ protected: //methods
 protected: //data
 	
 	bool m_bInitialized; ///< bool to see if system is initialized
+	bool m_velscaling; ///< bool to switch velocity scaling in MD NVT
 	uint m_numParticles; ///< number of particles
 
 	/**

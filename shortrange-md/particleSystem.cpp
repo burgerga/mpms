@@ -40,6 +40,7 @@ namespace bf = boost::filesystem;
  */
 ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize, float temperature, string outdir, float cutoff) :
 	m_bInitialized(false),
+	m_velscaling(false),
 	m_numParticles(numParticles),
 	m_hPos(NULL),
 	m_hVel(NULL),
@@ -674,6 +675,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 */
 void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
+	m_velscaling = true;
 	//assert(iterations == 1000);
 	//writeForGL();
 	switch(mode) {
@@ -809,10 +811,12 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 	//measuring
 	m_kineticEnergy = 0.5f*thrustReduce(m_dKineticEnergy, m_numParticles);
 
-	//scale momentum
-	//float instatemp = m_kineticEnergy*2/(3*m_numParticles);
-	////float scalefactor = sqrtf(m_temperature/instatemp);
-	//scaleArray(m_dVel, scalefactor, 4*m_numParticles);
+	if(m_velscaling){
+		//scale momentum for MD NVT
+		float instatemp = m_kineticEnergy*2/(3*m_numParticles);
+		float scalefactor = sqrtf(m_temperature/instatemp);
+		scaleArray(m_dVel, scalefactor, 4*m_numParticles);
+	}
 
 	m_pressure = m_density*m_kineticEnergy*2/(3*m_numParticles) + m_virial/(3*m_boxSize.x*m_boxSize.y*m_boxSize.z); 
 	m_pressure += m_pressureCorrection;
