@@ -124,9 +124,7 @@ __device__ int3 calcGridPos(float3 p) {
  *	Currently uses bit operations, grid sizes need to be powers of 2
  * 	@param[in] gridPos position in the grid, can be obtained from ::calcGridPos
  * 	@returns memory addres for cell
- *	@todo Change method so that other grid sizes can be used as well
 	@todo don't use linear cell id, maybe something like z order curve
- *	@warning can only be used on grid sizes that are a power of 2
  */
 __device__ uint calcGridHash(int3 gridPos) {
 	// wrap grid, assumes size is power of 2
