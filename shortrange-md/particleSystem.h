@@ -45,7 +45,7 @@ public:
 	};
 
 	void startMDSimulation(uint equilibration, uint iterations, SimulationMode mode, float deltaTime);
-	void startMCSimulation(uint equilibration, uint iterations, SimulationMode mode, float deltaTime);
+	void startMCSimulationNVT(uint equilibration, uint iterations, SimulationMode mode, float deltaTime);
 	void startMCSimulationNPT(uint equilibration, uint iterations, SimulationMode mode, float deltaTime, float pressure, float dlnV);
 	void MDstep(SimulationMode mode, float deltaTime);
 	

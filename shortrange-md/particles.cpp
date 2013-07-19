@@ -55,6 +55,7 @@ extern "C" bool checkDeviceCapabilities(int major, int minor);
 	Checks if CUDA device is present and has the right compute capabilities (>= 2.0).
 	Instantiates ParticleSystem and runs simulation.
 	@todo use boost::program_options for neat parameter parsing
+	@warning: when running make sure you set the correct parameters, pressure for NPT, density for NVT or NVE
  */
 int main(int argc, char **argv) {
 	printf("%s Starting...\n",argv[0]);
@@ -79,6 +80,7 @@ int main(int argc, char **argv) {
 
 	device = atoi(argv[1]);
 	pressure = atof(argv[2]);
+	//density = atof(argv[2]);
 	numParticles = atoi(argv[3]);
 
 	//setup cuda device
@@ -120,6 +122,7 @@ int main(int argc, char **argv) {
 	} else { //celllists
 		//psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
 		psystem->startMCSimulationNPT(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime, pressure, dlnV);
+		//psystem->startMCSimulationNVT(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
 	}
 	//clean up
 	printf("Cleaning up...\n");
