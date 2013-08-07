@@ -100,7 +100,7 @@ int main(int argc, char **argv) {
 	float3 boxSize = make_float3(powf(numParticles/density, 1.0f/3.0f));
 	uint3 gridSize;
 	if(bNbody) { //nbody
-		//TODO cubic!
+		/// @todo cubic
 		cutoff = boxSize.x /2.0f;
 		gridSize = make_uint3(0);
 	} else { //celllists

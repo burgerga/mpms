@@ -53,7 +53,7 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 	m_temperature(temperature),
 	m_outdir(outdir),
 	m_cutoff(cutoff),
-	///< @todo set seed
+	/// @todo set seed
 	m_rng(BoostRNG(0))
 	//m_rng(BoostRNG(time(NULL)))
 {
@@ -500,7 +500,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
                                 exit(EXIT_FAILURE);
                         }
                         m_gridSize = make_uint3(gridDim);
-			//TODO cubic
+			/// @todo cubic
 			float cellSize = m_boxSize.x / m_gridSize.x;
 			m_params.cellSize = make_float3(cellSize);
 
@@ -542,7 +542,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 				m_dPos,
 				m_numParticles, m_numGridCells);
 
-			//TODO can i use potential scaling?
+			/// @todo can i use potential scaling?
 			//calculate new potential energy
 			potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 			m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
@@ -722,7 +722,7 @@ void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, 
 	cout << boost::format("average pressure = %6f with error %6f \n") % (pressureData.mean()) % (pressureData.error()) ;
 
 
-	//TODO move to function
+	/// @todo move file output to function (maybe)
 	string ofname = "eqnst.txt";
 	ofstream os;
 	os.open(ofname.c_str(),ios::app);
@@ -1036,7 +1036,6 @@ void ParticleSystem::resetVel() {
 	float sumVel[3] = {0.0f, 0.0f, 0.0f};
 	for(uint i = 0; i < m_numParticles; ++i) {	
 		uint ii = 4*i;
-		//TODO see if Gaussian can be done faster
 		m_hVel[ii+0] = m_rng.normal();
 		m_hVel[ii+1] = m_rng.normal();
 		m_hVel[ii+2] = m_rng.normal();
@@ -1070,7 +1069,7 @@ void ParticleSystem::resetVel() {
 		m_hVel[ii+0] *= scalefactor;
 		m_hVel[ii+1] *= scalefactor;
 		m_hVel[ii+2] *= scalefactor;
-		//TODO this can be done more efficiently I think
+		/// @todo see if this can be done more efficiently
 		kinEnergy += m_hVel[ii]*m_hVel[ii]+m_hVel[ii+1]*m_hVel[ii+1]+m_hVel[ii+2]*m_hVel[ii+2];
 	}
 	kinEnergy /= 2.0f;

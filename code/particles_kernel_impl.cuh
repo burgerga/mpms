@@ -193,7 +193,7 @@ __device__ float4 ppInteraction(float4 x4_pi, float4 x4_pj){
  */
 __device__ float ppPotential(float4 x4_pi, float4 x4_pj){
 	float3 xr3;
-	//TODO assumes cubic box
+	/// @todo assumes cubic box
 	float hl = params.boxSize.x/ 2.0f;
 	xr3.x = x4_pi.x - x4_pj.x;
 	xr3.y = x4_pi.y - x4_pj.y;
@@ -440,7 +440,6 @@ void reorderDataAndFindCellStartD(uint   *cellStart,
  *	@param[out] virial array with virial contribution of each particle
  *	@param[in] numParticles number of particles
  *	@see ::tile_calculation
- *	@todo explain more clearly how it works, maybe on seperate page
  *	@todo see if ternary operator makes a difference on possible warp divergence
  */
 __global__ void calculate_forces_nbody(float4 *d_x4, float4 *d_a4, float *virial, int numParticles){
@@ -488,7 +487,6 @@ __global__ void calculate_forces_nbody(float4 *d_x4, float4 *d_a4, float *virial
  *	@param[in] d_x4 array with position of each particle
  *	@param[in] numParticles number of particles
  *	@see ::calculateForcesCell
- *	@todo explain more clearly how it works, maybe on separate page
  */
 __global__ void calculate_forces_celllist (	float4 *d_a4, float *virial, float4 *d_x4, 
 						uint *gridParticleIndex,

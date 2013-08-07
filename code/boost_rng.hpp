@@ -16,7 +16,6 @@
 	@brief class that provides random number generator.
 	Uses the Mersenne twister from boost which can be used to sample different distributions
 	without explicitly coding transformations such as the Box-Muller transform
-	@see www.todo.nl
 */
 class BoostRNG {
 private:

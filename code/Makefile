@@ -68,7 +68,7 @@ LDFLAGS       += -lboost_filesystem -lboost_system
 
 
 # Target rules
-all: build tags todo
+all: build tags
 
 build: particles
 
@@ -100,9 +100,4 @@ tags: $(shell find . -name '*.[ch]*') $(shell find ../cuda_helper -name '*.[ch]*
 	@echo 'creating tags...'
 	@ctags --language-force=c++ --c-kinds=+p $^
 
-todo: todo.txt
-todo.txt: $(shell find . -name '*.[ch]*') $(shell find ../cuda_helper -name '*.[ch]*')
-	@echo 'creating todo list...'
-	@grep -n -i todo $^ > todo.txt
-
-.PHONY: all build run clean todo
+.PHONY: all build run clean

@@ -1,4 +1,42 @@
 /**
-@mainpage Bla tata
-trololo
-*/
+@dir ../code
+CUDA code for Molecular Simulations. 
+
+Also includes some small boost programs: a random number generator, and a program that calculates the mean and standard error.
+
+@dir ../cuda_helper
+Helper functions for CUDA programs. 
+Includes CUDA timer, error checking and device selection. 
+Also includes common math operations for newly introduced data types such as float4 taken from the cutil library.
+
+@mainpage
+
+\section intro_sec Introduction
+
+This is the documentation for the code I created for my master thesis. The main folder contains the following directories:
+
+- <b>./code</b>:	the main code directory for Molecular Simulations
+- <b>./cuda_docs</b>: 	documentation files for CUDA
+- <b>./cuda_helper</b>: helper functions related to CUDA
+- <b>./doxygen</b>: documentation for the code
+- <b>./gpulab</b>: extra information and some code examples from a CUDA course in Delft
+- <b>./old_code</b>: old CUDA code for Molecular Simulations, still contains some useful bits.
+- <b>./thrust_docs</b>: documenation files for Thrust
+- <b>./thrust_example</b>: some easy examples of Thrust I used in my report
+
+This documenation is only for the code in the <b>./code</b> and the <b>./cuda_helper</b> directories.
+
+\section install_sec Installation
+
+To compile please make sure you have the CUDA SDK and the boost libraries installed, then use the Makefile in the code directory.
+
+\section use_sec Usage
+
+Assuming you are in the <b>./code</b> directory you can run the program by executing
+
+@verbatim
+./particles 0 0.1 1024
+@endverbatim
+
+where the first argument is the CUDA device that should be used (0 in case there is only 1 device), the second argument is the density or pressure depending on whether the ensemble is NVT or NPT (see <b> ./code/particles.cpp</b>), and the third is the number of particles to be used. Additional parameters are set in <b> ./code/particles.cpp</b>. Setting parameters easier (todo item) can be done using the <a href="http://www.boost.org/doc/libs/1_54_0/doc/html/program_options.html">boost::program_options</a> library, see <b>./old_code/boost_po.cpp</b>.
+ */
