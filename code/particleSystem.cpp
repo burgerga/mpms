@@ -372,6 +372,15 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 	ErrorAnalysis pressureData(iterations);
 	ErrorAnalysis densityData(iterations);
 
+	//set file for density log
+	
+	string ofname = "density.log";
+	ofstream os;
+	os.open(ofname.c_str(),ios::trunc);
+	if( !os.is_open() ){
+		cerr << "error: could not open file " << ofname << endl ;
+	}
+
 	//main loop
 	for(uint i = 1; i < totalIter + 1; ++i) {
 		
@@ -500,7 +509,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
                                 exit(EXIT_FAILURE);
                         }
                         m_gridSize = make_uint3(gridDim);
-			/// @todo cubic
+			/// @todo make suitable for non-cubic boxes
 			float cellSize = m_boxSize.x / m_gridSize.x;
 			m_params.cellSize = make_float3(cellSize);
 
@@ -542,7 +551,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 				m_dPos,
 				m_numParticles, m_numGridCells);
 
-			/// @todo can i use potential scaling?
+			/// @todo see if potential scaling can be used
 			//calculate new potential energy
 			potentialCelllists (m_dPotentialEnergy, m_dSortedPos, m_dGridParticleIndex, m_dCellStart, m_dCellEnd, m_numParticles);
 			m_potentialEnergy = 0.5*thrustReduce(m_dPotentialEnergy, m_numParticles);
@@ -635,10 +644,15 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			pressureData.push(m_pressure);
 			densityData.push(m_density);
 		}
+		
+		
+		os << m_density << "\n";
 
 	//writeForGL();
 
 	}
+
+	os.close();
 	
 	fprintf(stdout,"Trial moves\n");
 	fprintf(stdout,"\tTotal moves: %d\n",nMovAtt);
@@ -722,15 +736,16 @@ void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, 
 	cout << boost::format("average pressure = %6f with error %6f \n") % (pressureData.mean()) % (pressureData.error()) ;
 
 
-	/// @todo move file output to function (maybe)
+	/// @todo maybe move fileoutput to function?
 	string ofname = "eqnst.txt";
 	ofstream os;
 	os.open(ofname.c_str(),ios::app);
 	if(os.is_open()){
 		os << m_density << " " << pressureData.mean() << " " << pressureData.error() << "\n";
 		os.close();
-	} else
+	} else {
 		cerr << "error: could not open file " << ofname << endl ;
+	}
 }
 /**
 	@brief Does one MD step.
@@ -1069,7 +1084,7 @@ void ParticleSystem::resetVel() {
 		m_hVel[ii+0] *= scalefactor;
 		m_hVel[ii+1] *= scalefactor;
 		m_hVel[ii+2] *= scalefactor;
-		/// @todo see if this can be done more efficiently
+		/// @todo see if kin energy can be done more efficiently
 		kinEnergy += m_hVel[ii]*m_hVel[ii]+m_hVel[ii+1]*m_hVel[ii+1]+m_hVel[ii+2]*m_hVel[ii+2];
 	}
 	kinEnergy /= 2.0f;
