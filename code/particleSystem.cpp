@@ -316,14 +316,14 @@ void ParticleSystem::startMCSimulationNVT(uint equilibrationIter, uint iteration
 void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime, float pressure, float dlnV) {
 	assert(m_bInitialized);
 
-	EventTimer *cet = new EventTimer(); 
+	//EventTimer *cet = new EventTimer(); 
 
 	//add space to store backup of positions
 	float *dPosBackup;
 	int memSize = 4*m_numParticles*sizeof(float);
 	allocateDeviceArray((void **)&dPosBackup, memSize);
 
-	cet->start();
+	//cet->start();
 
 	//calculate hash for all particles
 	calcHash( m_dGridParticleHash, m_dGridParticleIndex, m_dPos, m_numParticles);
@@ -355,8 +355,8 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 	float totalEnergy = m_potentialEnergy + m_kineticEnergy;
 	float initTotalEnergy = totalEnergy; 
 
-	cet->stop();
-	printf("Initialization:\n\t %f s\n",cet->elapsed()/1000);
+	//cet->stop();
+	//printf("Initialization:\n\t %f s\n",cet->elapsed()/1000);
 
 
 	//cout << "iter\tPE\t\tKE\t\tTE\t\tdrift" << endl;
@@ -391,7 +391,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 		if(randnr < 0.5 ) { /*trial move*/
 			
 			nMovAtt++;
-			cet->start();
+			//cet->start();
 			
 			//backup old values
 			float oldPE = m_potentialEnergy;
@@ -455,14 +455,14 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			} else { //accepted
 				nMovAcc++;
 			}
-			cet->stop();
-			totalmcmove += cet->elapsed()/1000;
+			//cet->stop();
+			//totalmcmove += cet->elapsed()/1000;
 			//end trial move
 		} else { //volume move
 
 			nVolAtt++;
 			niVolAtt++;
-			cet->start();
+			//cet->start();
 
 			//backup old values
 			float oldPE = m_potentialEnergy;
@@ -617,8 +617,8 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 				m_pressure = oldPressure ;
 			}
 
-			cet->stop();
-			totalmcvol += cet->elapsed()/1000;
+			//cet->stop();
+			//totalmcvol += cet->elapsed()/1000;
 		}
 		
 		if(i <= equilibrationIter && i % 10 == 0) {
@@ -771,14 +771,14 @@ void ParticleSystem::startMDSimulation(uint equilibrationIter, uint iterations, 
 void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 	assert(m_bInitialized);
 
-	static EventTimer *cet = new EventTimer(); 
-	static int count = 0;
-	static double totaltime = 0.0;
+	//static EventTimer *cet = new EventTimer(); 
+	//static int count = 0;
+	//static double totaltime = 0.0;
 
 	//integrate1
 	integrateSystem1( m_dPos, m_dVel, m_dAcc, deltaTime, m_boxSize, m_numParticles );
 
-	cet->start();
+	//cet->start();
 	//compute acceleration
 	switch(mode) {
 		case NBODY:
@@ -807,13 +807,13 @@ void ParticleSystem::MDstep(SimulationMode mode, float deltaTime) {
 
 		}
 	}
-	cet->stop();
-	totaltime+=cet->elapsed();
-	count++;
-	if(count == 1000) {
-		printf("mean acctime %f\n", totaltime/count);
-		delete cet;
-	}
+	//cet->stop();
+	//totaltime+=cet->elapsed();
+	//count++;
+	//if(count == 1000) {
+		//printf("mean acctime %f\n", totaltime/count);
+		//delete cet;
+	//}
 
 	//integrate2
 	integrateSystem2( m_dVel, m_dAcc, m_dKineticEnergy, deltaTime, m_numParticles );
