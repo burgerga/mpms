@@ -65,12 +65,13 @@ endif
 INCLUDES      := -I$(CUDA_INC_PATH) 
 #LDFLAGS       += $(LIBPATH_OPENGL)
 LDFLAGS       += -lboost_filesystem -lboost_system
+CCFLAGS		+= -fno-strict-aliasing
 
 
 # Target rules
 all: build tags
 
-build: particles
+build: particles particles_comp
 
 particleSystem_cu.o: particleSystem_cuda.cu particles_kernel_impl.cuh
 	$(NVCC) $(NVCCFLAGS) $(EXTRA_NVCCFLAGS) $(DFLAGS) $(GENCODE_FLAGS) $(INCLUDES) -o $@ -c $<
@@ -81,6 +82,9 @@ particles.o: particles.cpp particleSystem.h
 particleSystem.o: particleSystem.cpp particleSystem.h particleSystem.cuh particles_kernel.cuh
 	$(GCC) $(CCFLAGS) $(EXTRA_CCFLAGS) $(DFLAGS) $(INCLUDES) -o $@ -c $<
 
+particleSystem_comp.o: particleSystem.cpp particleSystem.h particleSystem.cuh particles_kernel.cuh
+	$(GCC) $(CCFLAGS) $(EXTRA_CCFLAGS) $(DFLAGS) -DCOMP $(INCLUDES) -o $@ -c $<
+
 error_analysis.o: error_analysis.cpp error_analysis.hpp
 	$(GCC) $(CCFLAGS) $(EXTRA_CCFLAGS) $(DFLAGS) $(INCLUDES) -o $@ -c $<
 
@@ -90,14 +94,14 @@ boost_rng.o: boost_rng.cpp boost_rng.hpp
 particles: particles.o particleSystem_cu.o particleSystem.o error_analysis.o boost_rng.o
 	$(GCC) $(CCFLAGS) -o $@ $+ $(LDFLAGS) $(EXTRA_LDFLAGS)
 
-run: build
-	./particles
+particles_comp: particles.o particleSystem_cu.o particleSystem_comp.o error_analysis.o boost_rng.o
+	$(GCC) $(CCFLAGS) -o $@ $+ $(LDFLAGS) $(EXTRA_LDFLAGS)
 
 clean:
-	rm -f particles *.o
+	rm -f particles particles_comp tags *.o
 
 tags: $(shell find . -name '*.[ch]*') $(shell find ../cuda_helper -name '*.[ch]*')
 	@echo 'creating tags...'
 	@ctags --language-force=c++ --c-kinds=+p $^
 
-.PHONY: all build run clean
+.PHONY: all build clean

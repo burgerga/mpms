@@ -54,8 +54,8 @@ ParticleSystem::ParticleSystem(uint numParticles, uint3 gridSize, float3 boxSize
 	m_outdir(outdir),
 	m_cutoff(cutoff),
 	/// @todo set seed
-	m_rng(BoostRNG(0))
-	//m_rng(BoostRNG(time(NULL)))
+	//m_rng(BoostRNG(0))
+	m_rng(BoostRNG(time(NULL)))
 {
 	//create output directory if it doesn't exist
 	if(!bf::is_directory( m_outdir ))
@@ -302,6 +302,7 @@ void ParticleSystem::startMCSimulationNVT(uint equilibrationIter, uint iteration
 /**
 	@brief The actual MC simulation in NPT
 	@param[in] equilibrationIter number of equilibration cycles
+	@param[in] equilibrationIter2 number of equilibration cycles for subsequent pressures (compression)
 	@param[in] iterations number of measurement cycles
 	@param[in] mode simulation mode (nbody or celllists)
 	@param[in] deltaTime timestep to be used in the discretization
@@ -313,7 +314,7 @@ void ParticleSystem::startMCSimulationNVT(uint equilibrationIter, uint iteration
 	@todo add simulationmode
 	@todo see what needs to be done about timing code
 */
-void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iterations, SimulationMode mode, float deltaTime, float pressure, float dlnV) {
+void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint equilibrationIter2, uint iterations, SimulationMode mode, float deltaTime, float pressure, float dlnV) {
 	assert(m_bInitialized);
 
 	//EventTimer *cet = new EventTimer(); 
@@ -352,8 +353,8 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 	m_pressure += m_pressureCorrection;
 
 	//set initial total energy
-	float totalEnergy = m_potentialEnergy + m_kineticEnergy;
-	float initTotalEnergy = totalEnergy; 
+	//float totalEnergy = m_potentialEnergy + m_kineticEnergy;
+	//float initTotalEnergy = totalEnergy; 
 
 	//cet->stop();
 	//printf("Initialization:\n\t %f s\n",cet->elapsed()/1000);
@@ -362,15 +363,10 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 	//cout << "iter\tPE\t\tKE\t\tTE\t\tdrift" << endl;
 	//cout << boost::format("%3d\t%6f\t%6f\t%6f\t%+6f") % 0 % m_potentialEnergy % m_kineticEnergy % initTotalEnergy % 0.0f << endl ;
 
-	uint totalIter = equilibrationIter + iterations;
 
 	int nMovAtt = 0, nMovAcc = 0, nVolAtt = 0, nVolAcc = 0;
 	int  niVolAtt = 0, niVolAcc = 0;
 	double totalmcmove = 0, totalmcvol = 0;
-
-	//instantiate error analysis for pressure and density
-	ErrorAnalysis pressureData(iterations);
-	ErrorAnalysis densityData(iterations);
 
 	//set file for density log
 	
@@ -380,6 +376,30 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 	if( !os.is_open() ){
 		cerr << "error: could not open file " << ofname << endl ;
 	}
+#ifdef COMP
+float pressure_arr [9] = { 0.1776, 0.3290, 0.4890, 0.7000, 1.0710, 1.7500, 3.0280, 5.2850, 9.1200 };
+
+string eqnstofname = "eqnst.txt";
+ofstream eqnstos;
+eqnstos.open(eqnstofname.c_str(),ios::trunc);
+if(!eqnstos.is_open()){
+	cerr << "error: could not open file " << eqnstofname << endl ;
+}
+
+eqnstos << "#n=" << m_numParticles << " equi=" << equilibrationIter << " equi2=" << equilibrationIter2 << " iter=" << iterations << "\n" ; 
+eqnstos << "#pressure\tdensity\tmpressure\n" ;
+
+for(uint pstep = 0; pstep < 9; pstep++){
+	pressure = pressure_arr[pstep];
+	printf("\npressure = %f\n",pressure);
+
+#endif
+
+	//instantiate error analysis for pressure and density
+	ErrorAnalysis pressureData(iterations);
+	ErrorAnalysis densityData(iterations);
+
+	uint totalIter = equilibrationIter + iterations;
 
 	//main loop
 	for(uint i = 1; i < totalIter + 1; ++i) {
@@ -388,7 +408,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 		float randnr = m_rng.uniform();
 		//int randnr = (int) (m_rng.uniform()*(m_numParticles+1));
 		//if(randnr < m_numParticles) { /*trial move*/
-		if(randnr < 0.5 ) { /*trial move*/
+		if(randnr < 0.9 ) { /*trial move*/
 			
 			nMovAtt++;
 			//cet->start();
@@ -621,7 +641,7 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 			//totalmcvol += cet->elapsed()/1000;
 		}
 		
-		if(i <= equilibrationIter && i % 10 == 0) {
+		if(i <= equilibrationIter && i % 100 == 0) {
 			if(niVolAtt != 0){
 				double accratio = (double) niVolAcc / niVolAtt;
 				if(accratio < 0.25 && dlnV > 0.000001){
@@ -652,7 +672,6 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 
 	}
 
-	os.close();
 	
 	fprintf(stdout,"Trial moves\n");
 	fprintf(stdout,"\tTotal moves: %d\n",nMovAtt);
@@ -669,7 +688,17 @@ void ParticleSystem::startMCSimulationNPT(uint equilibrationIter, uint iteration
 	cout << boost::format("average pressure = %6f with error %6f \n") % (pressureData.mean()) % (pressureData.error()) ;
 	cout << boost::format("average density = %6f with error %6f \n") % (densityData.mean()) % (densityData.error()) ;
 
+#ifdef COMP
 
+	eqnstos << pressure << "\t" << densityData.mean() << "\t" << pressureData.mean() << "\n" ;
+	eqnstos.flush();
+	equilibrationIter = equilibrationIter2;
+}
+	eqnstos.close();
+#endif
+
+
+	os.close();
 	
 }
 

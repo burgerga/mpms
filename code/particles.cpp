@@ -17,8 +17,9 @@
 	@{
 */
 #define NUM_PARTICLES 1024
-#define NUM_EQUILIBRATION 20000
-#define NUM_ITER 30000
+#define NUM_EQUILIBRATION 15000
+#define NUM_EQUILIBRATION_2 5000
+#define NUM_ITER 15000
 #define TIMESTEP 0.003f
 #define DENSITY 0.5f
 #define TEMP 2.0f
@@ -34,6 +35,7 @@
 */
 uint numParticles;
 int numEquilibrations; 
+int numEquilibrations2; 
 int numIterations;
 float deltaTime;
 float density;
@@ -66,6 +68,7 @@ int main(int argc, char **argv) {
 
 	numParticles = NUM_PARTICLES;
 	numEquilibrations = NUM_EQUILIBRATION;
+	numEquilibrations2 = NUM_EQUILIBRATION_2;
 	numIterations = NUM_ITER;
 	deltaTime = TIMESTEP;
 	density = DENSITY;
@@ -121,7 +124,7 @@ int main(int argc, char **argv) {
 		psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::NBODY, deltaTime);
 	} else { //celllists
 		//psystem->startMDSimulation(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
-		psystem->startMCSimulationNPT(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime, pressure, dlnV);
+		psystem->startMCSimulationNPT(numEquilibrations, numEquilibrations2, numIterations, ParticleSystem::CELLLIST, deltaTime, pressure, dlnV);
 		//psystem->startMCSimulationNVT(numEquilibrations, numIterations, ParticleSystem::CELLLIST, deltaTime);
 	}
 	//clean up
