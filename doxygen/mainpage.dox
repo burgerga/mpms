@@ -38,5 +38,14 @@ Assuming you are in the <b>./code</b> directory you can run the program by execu
 ./particles 0 0.1 1024
 @endverbatim
 
-where the first argument is the CUDA device that should be used (0 in case there is only 1 device), the second argument is the density or pressure depending on whether the ensemble is NVT or NPT (see <b> ./code/particles.cpp</b>), and the third is the number of particles to be used. Additional parameters are set in <b> ./code/particles.cpp</b>. Setting parameters easier (todo item) can be done using the <a href="http://www.boost.org/doc/libs/1_54_0/doc/html/program_options.html">boost::program_options</a> library, see <b>./old_code/boost_po.cpp</b>.
- */
+where the first argument is the CUDA device that should be used (0 in case there is only 1 device), the second argument is the density or pressure depending on whether the ensemble is NVT or NPT (see <b> ./code/particles.cpp</b>), and the third is the number of particles to be used. Additional parameters are set in <b> ./code/particles.cpp</b>. Setting parameters easier (todo item) can be done using the <a href="http://www.boost.org/doc/libs/1_54_0/doc/html/program_options.html">boost::program_options</a> library, see <b>./old_code/boost_po.cpp</b> for an example.
+
+The code now also includes a compression mode only in HMC NPT, this is available in <b>./particles_comp</b>. Run it by executing
+
+@verbatim
+./particles 0 0.1 1024
+@endverbatim
+
+The second argument is ignored, instead the program will loop over the following pressures:
+{0.177, 0.329, 0.489, 0.700, 1.071, 1.75, 3.028, 5.285, 9.12, 15.20}
+*/
