@@ -365,6 +365,7 @@ void calcHashD(uint   *gridParticleHash,
  *	@param[in] gridParticleIndex sorted particle indices
  *	@param[in] oldPos unsorted particle positions
  *	@param[in] numParticles number of particles
+ *	@todo See if <a href="http://docs.thrust.googlecode.com/hg/group__transformations.html#gaecdeb69a74548f924e3a9de420a84516">thrust::adjacent_difference()</a> can be used.
  */
 __global__
 void reorderDataAndFindCellStartD(uint   *cellStart,        
